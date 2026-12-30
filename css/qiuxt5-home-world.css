@@ -1,0 +1,191 @@
+#home-head #home-info {
+    --stage: min(99vw, 74vh, 690px);
+    --info-size: 61%;
+    --diameter: calc(var(--info-size) * 1.1);
+    width: var(--stage);
+    height: var(--stage);
+    flex: none;
+    top: 1vh;
+    perspective: none;
+    transform-style: flat;
+}
+
+#home-head #home-info::before,
+#home-head #home-info::after,
+#home-head #home-info .info::before,
+#home-head #home-info .info::after {
+    content: none;
+}
+
+#home-head #home-info canvas {
+    pointer-events: none;
+    image-rendering: pixelated;
+}
+
+#home-head #home-info .planet {
+    position: absolute;
+    width: var(--diameter);
+    height: var(--diameter);
+    inset: 0;
+    margin: auto;
+    z-index: 3;
+    filter: drop-shadow(0 5px 9px #0a082b70);
+}
+
+#home-head #home-info .info {
+    width: var(--info-size);
+    height: var(--info-size);
+    z-index: 7;
+    background: transparent;
+    border: 0;
+    box-shadow: none;
+    backdrop-filter: none;
+    transform: none;
+    transform-style: flat;
+    container-type: inline-size;
+    overflow: visible;
+}
+
+#home-head #home-info .info .wrap {
+    position: absolute;
+    top: 35.5%;
+    width: 100%;
+    padding: 0;
+    transform: none;
+    text-shadow: none;
+}
+
+#home-head #home-info .info .wrap h1 {
+    margin: 0;
+    font-size: 14cqw;
+    line-height: 1;
+    color: white;
+}
+
+#home-head #home-info .info .wrap h1:has(.wordmark) {
+    font-size: 0;
+}
+
+#home-info .wordmark {
+    display: block;
+    width: 83%;
+    height: auto;
+    margin: auto;
+}
+
+@media (max-width: 620px) {
+    #home-head #home-info { --info-size: 65%; }
+}
+
+@media (max-aspect-ratio: 3/4) {
+    #home-head #home-info {
+        --stage: min(99vw, 60vh, 680px);
+        top: 3vh;
+    }
+    #home-head #home-background {
+        background-size: auto 72%;
+        background-color: black !important;
+    }
+}
+
+@media (max-height: 480px) and (orientation: landscape) {
+    #home-head #home-info {
+        --stage: min(98vw, 82vh);
+        --info-size: 67%;
+        top: 5vh;
+    }
+}
+
+@container (max-width: 225px) {
+    #home-head #home-info .info .wrap { top: 34%; }
+}
+
+/* Font subset derived from Ark Pixel 12px Mono zh-Hans (see qiuxt5-home-world-OFL.txt).
+   Includes a supplemental U+6BC1 glyph for the live captions. */
+@font-face {
+    font-family: "QiuXt5 Pixel 12";
+    font-style: normal;
+    font-weight: 400;
+    font-display: swap;
+    src: url("data:font/woff2;base64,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") format("woff2");
+}
+
+/* Stable two-line subtitle with inline typing and a block cursor. */
+#home-head #home-info .info .wrap #home-site-subtitle {
+    --caption-size: 18px;
+    color: #fffcf4;
+    display: block;
+    font-family: "QiuXt5 Pixel 12", "Microsoft YaHei", sans-serif;
+    font-size: var(--caption-size);
+    font-synthesis: none;
+    font-weight: 400;
+    height: 2.4em;
+    letter-spacing: 0;
+    line-height: 1.2;
+    margin: .35cqw auto 0;
+    min-height: 2.4em;
+    overflow-wrap: anywhere;
+    text-align: center;
+    text-shadow:
+        0 1px 0 #0c0a27,
+        1px 0 #0c0a27,
+        -1px 0 #0c0a27,
+        0 -1px #0c0a27;
+    text-wrap: wrap;
+    white-space: normal;
+    width: min(12.8em, 92%);
+    word-break: normal;
+    word-spacing: 0;
+}
+
+#home-head #home-info .info .wrap #home-site-subtitle #subtitle {
+    display: inline;
+    font: inherit;
+}
+
+#home-head #home-info .info .wrap #home-site-subtitle .typed-cursor {
+    animation: typed-cursor-blink .7s steps(1, end) infinite;
+    color: transparent;
+    display: inline;
+    font-size: 0;
+    margin-left: 0;
+    vertical-align: baseline;
+}
+
+/* An inline glyph keeps the square attached to the preceding letter at a wrap. */
+#home-head #home-info .info .wrap #home-site-subtitle .typed-cursor::before {
+    content: "\2060\25a0";
+    color: #99f6ff;
+    font: var(--caption-size)/1 Arial, sans-serif;
+    text-shadow: 1px 1px 0 #080a24;
+}
+
+@container (max-width: 390px) {
+    #home-head #home-info .info .wrap #home-site-subtitle {
+        --caption-size: 16px;
+    }
+}
+
+@container (max-width: 330px) {
+    #home-head #home-info .info .wrap #home-site-subtitle {
+        --caption-size: 14px;
+    }
+}
+
+@container (max-width: 270px) {
+    #home-head #home-info .info .wrap #home-site-subtitle {
+        --caption-size: 12px;
+    }
+}
+
+@container (max-width: 190px) {
+    #home-head #home-info .info .wrap #home-site-subtitle {
+        --caption-size: min(11px, 7.25cqw);
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    #home-head #home-info .info .wrap #home-site-subtitle .typed-cursor {
+        animation: none;
+    }
+}

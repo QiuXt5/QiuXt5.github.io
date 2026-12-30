@@ -14,14 +14,8 @@
     });
 
     const darkBtn = document.getElementById("rightside-darkmode");
-    const storageKey = "particlex-color-theme";
-    darkBtn.addEventListener("click", () => {
-        const next =
-            document.documentElement.getAttribute("data-theme") === "dark" ? "light" : "dark";
-        document.documentElement.setAttribute("data-theme", next);
-        try {
-            localStorage.setItem(storageKey, next);
-        } catch (e) {}
+    darkBtn.addEventListener("click", (event) => {
+        window.__particlexVueApp.toggleColorTheme(event);
     });
 
     const hideAsideBtn = document.getElementById("rightside-hide-aside");

@@ -4,7 +4,7 @@
 <head>
     <meta charset="utf-8" />
     <title>Hello(*^▽^*)</title>
-    <meta name="author" content="0xt5" />
+    <meta name="author" content="QiuXt5" />
     <meta name="description" content="一个基于 Hexo 和 GitHub Pages 的个人博客" />
     <meta name="keywords" content="Hexo,GitHub Pages,Blog" />
     <meta
@@ -12,31 +12,24 @@
         content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=0"
     />
     <link rel="icon" href="/images/custom-particlex-avatar.png" />
-    <link rel="preconnect" href="https://s4.zstatic.net" />
-<script src="https://s4.zstatic.net/ajax/libs/vue/3.3.7/vue.global.prod.min.js"></script>
-<link rel="stylesheet" href="https://s4.zstatic.net/ajax/libs/font-awesome/6.4.2/css/all.min.css" />
+    <script defer src="/vendor/vue/vue.global.prod.js"></script>
+<link rel="stylesheet" href="/vendor/fontawesome/css/all.min.css" />
 <link rel="preconnect" href="https://fonts.googleapis.cn" />
 <link rel="preconnect" href="https://fonts.gstatic.cn" crossorigin />
 <link
     rel="stylesheet"
+    media="print"
+    onload="this.media='all'"
     href="https://fonts.googleapis.cn/css2?family=Fira+Code:wght@400;500;600;700&family=Lexend:wght@400;500;600;700;800;900&family=Noto+Sans+SC:wght@400;500;600;700;800;900&display=swap"
 />
 <script> const mixins = {}; </script>
 
-<script src="https://polyfill.alicdn.com/v3/polyfill.min.js?features=default"></script>
-
-
-<script src="https://s4.zstatic.net/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
-<script src="https://s4.zstatic.net/ajax/libs/highlightjs-line-numbers.js/2.8.0/highlightjs-line-numbers.min.js"></script>
-<link
-    rel="stylesheet"
-    href="https://s4.zstatic.net/ajax/libs/highlight.js/11.9.0/styles/github.min.css"
-/>
-<script src="/js/lib/highlight.js"></script>
+<script nomodule src="https://polyfill.alicdn.com/v3/polyfill.min.js?features=default"></script>
 
 
 
-<script src="/js/lib/preview.js"></script>
+
+<script defer src="/js/lib/preview.js"></script>
 
 
 
@@ -46,12 +39,17 @@
 
 
 
-<link rel="stylesheet" href="/css/main.css?v=20260829-aside2" />
+<link rel="stylesheet" href="/css/main.css?v=20261228-sync" />
+
 
 <meta name="generator" content="Hexo 8.1.2"></head>
 <body>
     
     <script>
+        // Keep static content usable if a deferred script fails or stalls.
+        const loadingTimeout = window.setTimeout(() => {
+            document.documentElement.classList.add("loading-timeout");
+        }, 1500);
         (() => {
             const storageKey = "particlex-color-theme";
             const root = document.documentElement;
@@ -76,7 +74,7 @@
         data-enable="1"
         data-active-title="Hello(*^▽^*)"
         data-active-delay="2600"
-        data-default-title="关于我的小小博客 | 0xt5 Blog"
+        data-default-title="关于我的小小博客 | QiuXt5 Blog"
         data-inactive-title="∑(っ°Д°;)っ诶卧槽，不见了"
         data-inactive-scroll-speed="180"
         hidden
@@ -94,7 +92,7 @@
         <div id="menu" :class="{ hidden: hiddenMenu, 'menu-color': menuColor}">
     <nav id="desktop-menu">
         <a class="title" href="/">
-            <span>0XT5 BLOG</span>
+            <span>QIUXT5 BLOG</span>
         </a>
         
         <a href="/">
@@ -152,7 +150,7 @@
     <nav id="mobile-menu">
         <div class="title" @click="showMenuItems = !showMenuItems">
             <i class="fa-solid fa-bars fa-fw"></i>
-            <span>&emsp;0XT5 BLOG</span>
+            <span>&emsp;QIUXT5 BLOG</span>
         </div>
         <button
             id="theme-toggle-mobile"
@@ -321,11 +319,11 @@
     <div id="footer-wrap">
         <div>
             &copy;
-            2026 - 2026 0xt5 Blog
+            2026 - 2026 QiuXt5 Blog
             <span id="footer-icon">
                 <i class="fa-solid fa-font-awesome fa-fw"></i>
             </span>
-            &commat;0xt5
+            &commat;QiuXt5
         </div>
         <div>
             基于 <a target="_blank" rel="noopener" href="https://hexo.io">Hexo</a> 驱动，使用
@@ -365,11 +363,14 @@
     </div>
 </div>
 
-    <script src="/js/particlex-main.js?v=20260829-perf2"></script>
-    <script src="/js/rightside.js?v=20260829-5"></script>
+    <script defer src="/js/particlex-main.js?v=2"></script>
     
+    <script defer src="/js/rightside.js?v=20261228-reveal"></script>
     
-<script>
+    <script>
+// Vue replaces the original comment containers during mount.
+document.addEventListener("DOMContentLoaded", () => {
+
     (() => {
         const container = document.getElementById("giscus-container");
         if (!container || container.children.length) return;
@@ -397,7 +398,7 @@
 
         const script = document.createElement("script");
         script.src = "https://giscus.app/client.js";
-        script.setAttribute("data-repo", "0xt5/0xt5.github.io");
+        script.setAttribute("data-repo", "QiuXt5/QiuXt5.github.io");
         script.setAttribute("data-repo-id", "R_kgDOSjkfWg");
         script.setAttribute("data-category", "Announcements");
         script.setAttribute("data-category-id", "DIC_kwDOSjkfWs4C_iFg");
@@ -410,6 +411,10 @@
         script.setAttribute("data-lang", "zh-CN");
         script.setAttribute("crossorigin", "anonymous");
         script.async = true;
+        container.dataset.status = "正在加载评论…";
+        script.addEventListener("error", () => {
+            container.dataset.status = "评论加载失败，请稍后刷新重试。";
+        });
         container.appendChild(script);
 
         window.__particlexCommentThemeSync = syncGiscusTheme;
@@ -419,12 +424,13 @@
             }
         });
     })();
+
+
+
+
+
+});
 </script>
-
-
-
-
-
 
     
 </body>

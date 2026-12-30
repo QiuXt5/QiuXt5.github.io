@@ -511,6 +511,17 @@
 #footer #footer-wrap {
     box-sizing: border-box;
 }
+#layout:not([data-v-app]) [v-show]:not(#loading),
+.loading-timeout #loading {
+    display: none;
+}
+.loading-timeout #main {
+    opacity: 1;
+    transform: none;
+}
+#loading.fade-leave-active {
+    pointer-events: none;
+}
 #loading {
     align-items: center;
     background: #fff;
@@ -859,6 +870,11 @@ body::-webkit-scrollbar-track {
 .article #comment iframe {
     border-radius: 24px;
     display: block;
+}
+#giscus-container[data-status]:not(:has(iframe:not(.giscus-frame--loading)))::before {
+    content: attr(data-status);
+    color: var(--theme-text-soft);
+    font-size: 14px;
 }
 @keyframes comment-float-in {
     from {
@@ -1683,6 +1699,68 @@ body {
     transition: background-color 0.35s ease, color 0.35s ease;
 }
 
+/* Capture the switch separately so the shrinking dark page never covers it. */
+:root.theme-revealing,
+:root.theme-revealing * {
+    transition: none !important;
+}
+
+:root.theme-revealing .theme-toggle-track {
+    view-transition-name: theme-track;
+}
+
+:root.theme-revealing .theme-toggle-thumb {
+    view-transition-name: theme-thumb;
+}
+
+:root.theme-revealing::view-transition {
+    pointer-events: none;
+}
+
+:root.theme-revealing::view-transition-old(root),
+:root.theme-revealing::view-transition-new(root) {
+    animation: none;
+    mix-blend-mode: normal;
+}
+
+/* The browser interpolates the thumb's two captured positions. */
+:root.theme-revealing::view-transition-group(theme-track),
+:root.theme-revealing::view-transition-group(theme-thumb),
+:root.theme-revealing[data-theme="dark"]::view-transition-new(root),
+:root.theme-revealing[data-theme="light"]::view-transition-old(root) {
+    animation-duration: 820ms;
+    animation-timing-function: cubic-bezier(0.42, 0, 0.19, 1);
+    animation-fill-mode: both;
+}
+
+/* Keep the dark snapshot above the light one in both directions. */
+:root.theme-revealing[data-theme="dark"]::view-transition-new(root),
+:root.theme-revealing[data-theme="light"]::view-transition-old(root) {
+    z-index: 1;
+    animation-name: theme-reveal;
+}
+
+:root.theme-revealing[data-theme="light"]::view-transition-old(root) {
+    animation-direction: reverse;
+}
+
+/* Mirror the easing for the return trip without swapping the thumb endpoints. */
+:root.theme-revealing[data-theme="light"]::view-transition-group(theme-track),
+:root.theme-revealing[data-theme="light"]::view-transition-group(theme-thumb) {
+    animation-timing-function: cubic-bezier(0.81, 0, 0.58, 1);
+}
+
+@keyframes theme-reveal {
+    from { clip-path: circle(0 at var(--theme-origin)); }
+    to { clip-path: circle(var(--theme-reach) at var(--theme-origin)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    html, body, #menu, #menu .theme-toggle * {
+        transition: none !important;
+    }
+}
+
 body,
 h1,
 h2,
@@ -1812,6 +1890,7 @@ a,
 }
 
 #menu .theme-toggle-track {
+    position: relative;
     align-items: center;
     background:
         linear-gradient(135deg, rgba(255, 255, 255, 0.72), rgba(180, 220, 255, 0.34)),
@@ -1864,7 +1943,7 @@ a,
     overflow: hidden;
     position: relative;
     transform: translateX(0);
-    transition: transform 0.28s ease, background 0.28s ease, color 0.28s ease, box-shadow 0.28s ease;
+    transition: transform 0.4s cubic-bezier(0.24, 1.22, 0.4, 1), color 0.28s ease, box-shadow 0.28s ease;
     width: 22px;
 }
 
@@ -1908,12 +1987,12 @@ a,
 
 #menu .theme-icon-moon {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6);
+    transform: translate(-50%, -50%) rotate(-65deg) scale(0.6);
 }
 
 #menu .theme-toggle[data-mode="dark"] .theme-icon-sun {
     opacity: 0;
-    transform: translate(-50%, -50%) scale(0.6);
+    transform: translate(-50%, -50%) rotate(65deg) scale(0.6);
 }
 
 #menu .theme-toggle[data-mode="dark"] .theme-icon-moon {
@@ -1960,6 +2039,14 @@ a,
 [data-theme="light"] #home-head #home-background {
     filter: none !important;
     opacity: 1 !important;
+}
+
+[data-theme="dark"] #home-background::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: rgba(6, 20, 42, 0.26);
+    pointer-events: none;
 }
 
 [data-theme="dark"] #home-head #home-info::before,

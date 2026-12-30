@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>game！ | 0xt5 Blog</title>
+    <title>game！ | QiuXt5 Blog</title>
     <link rel="icon" href="/images/custom-particlex-avatar.png" />
     <style>
         :root {
@@ -83,8 +83,8 @@
             position: relative;
             z-index: 1;
             margin: 0 auto;
-            max-width: 1280px;
-            padding: 28px 28px 64px;
+            max-width: 1236px;
+            padding: 24px 28px 40px;
         }
 
         /* ===== Top nav ===== */
@@ -92,7 +92,7 @@
             display: flex;
             align-items: center;
             justify-content: space-between;
-            margin-bottom: 48px;
+            margin-bottom: 24px;
             gap: 20px;
         }
 
@@ -136,6 +136,7 @@
 
         .game-topbar-links a {
             position: relative;
+            white-space: nowrap;
             padding: 8px 14px;
             border-radius: 999px;
             font-size: 13px;
@@ -159,8 +160,8 @@
         /* ===== Hero header ===== */
         .game-hero {
             position: relative;
-            margin-bottom: 52px;
-            padding: 48px 44px;
+            margin-bottom: 24px;
+            padding: 22px 32px;
             border-radius: 28px;
             background: var(--game-glass);
             border: 1px solid var(--game-glass-border);
@@ -202,7 +203,7 @@
             display: inline-flex;
             align-items: center;
             gap: 8px;
-            margin-bottom: 14px;
+            margin-bottom: 8px;
             font-size: 12px;
             font-weight: 800;
             letter-spacing: 0.18em;
@@ -219,17 +220,21 @@
         }
 
         .game-hero-title {
-            margin: 0 0 14px;
-            font-size: clamp(36px, 5.5vw, 72px);
+            margin: 0 0 6px;
+            font-size: clamp(26px, 4vw, 50px);
             font-weight: 900;
             letter-spacing: 0.01em;
-            line-height: 1.1;
+            line-height: 1.25;
             background: linear-gradient(135deg, #ffffff 0%, #b8e8ff 40%, #d4b8ff 70%, #ffffff 100%);
             background-size: 200% 100%;
             -webkit-background-clip: text;
             background-clip: text;
             -webkit-text-fill-color: transparent;
             animation: shimmer 6s ease-in-out infinite;
+        }
+
+        .game-hero-title span {
+            white-space: nowrap;
         }
 
         @keyframes shimmer {
@@ -253,15 +258,58 @@
 
         /* ===== Grid ===== */
         .game-grid {
+            --gap: 24px;
             display: grid;
-            gap: 24px;
-            grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: var(--gap);
+            grid-template-columns: minmax(0, 1fr);
+        }
+
+        @media (min-width: 760px) {
+            .game-grid {
+                --guide-height: clamp(144px, 14vw, 170px);
+                --available: calc(100% - var(--gap));
+                grid-template-columns: calc(var(--available) * var(--first-share, 0.5)) minmax(0, 1fr);
+            }
+
+            .game-card-guide {
+                grid-column: 1 / -1;
+                align-items: center;
+                min-height: var(--guide-height);
+            }
+
+            .game-card-guide .game-card-media {
+                flex: 0 0 min(42%, calc(var(--guide-height) * var(--guide-ratio, 1.78)));
+                position: static;
+            }
+
+            .game-card-guide .game-card-badge {
+                top: 10px;
+                left: 10px;
+                font-size: 10px;
+                padding: 4px 9px;
+            }
+
+            /* The taller cover spans the extra height of the guide and its gap. */
+            .game-grid.is-split {
+                --extra-width: calc((var(--guide-height) + var(--gap)) * var(--tall-ratio));
+                grid-template-columns: clamp(50%, calc((var(--available) - var(--extra-width)) * var(--wide-share)), 65%) minmax(0, 1fr);
+                grid-template-rows: 1fr auto;
+            }
+
+            .is-split .game-card-guide {
+                grid-area: 2 / 1;
+            }
+
+            .is-split .is-tall {
+                grid-area: 1 / 2 / 3 / 3;
+            }
         }
 
         /* ===== Card ===== */
         .game-card {
             position: relative;
-            display: block;
+            display: flex;
+            min-width: 0;
             overflow: hidden;
             border-radius: var(--game-radius);
             background: var(--game-glass);
@@ -299,57 +347,25 @@
         .game-card-inner {
             position: relative;
             z-index: 1;
+            display: flex;
+            flex: 1;
+            min-width: 0;
+        }
+
+        .game-card-active {
+            flex-direction: column;
         }
 
         .game-card-media {
             position: relative;
-            height: 210px;
-            overflow: hidden;
-        }
-
-        .game-card-media::after {
-            content: "";
-            position: absolute;
-            inset: 0;
-            background: linear-gradient(to top, rgba(0, 0, 0, 0.4) 0%, transparent 50%);
-            z-index: 1;
+            display: block;
+            min-width: 0;
         }
 
         .game-card-cover {
             display: block;
             width: 100%;
-            height: 100%;
-            object-fit: cover;
-            transition: transform 0.4s ease;
-        }
-
-        .game-card:hover .game-card-cover {
-            transform: scale(1.04);
-        }
-
-        .game-card-cover-contain {
-            object-fit: contain;
-            object-position: center;
-            padding: 6px 8px 0;
-            background:
-                radial-gradient(circle at 50% 12%, rgba(141, 233, 255, 0.12), transparent 38%),
-                linear-gradient(180deg, rgba(8, 16, 30, 0.94), rgba(10, 18, 36, 1));
-        }
-
-        .game-card-cover-contain,
-        .game-card:hover .game-card-cover-contain {
-            transform: none;
-        }
-
-        .game-card-media-air-writing {
-            height: 248px;
-            background:
-                linear-gradient(180deg, rgba(6, 12, 24, 0.84), rgba(7, 13, 26, 0.98)),
-                radial-gradient(circle at 50% 8%, rgba(141, 233, 255, 0.08), transparent 42%);
-        }
-
-        .game-card-media-air-writing::after {
-            background: linear-gradient(to top, rgba(0, 0, 0, 0.18) 0%, transparent 38%);
+            height: auto;
         }
 
         .game-card-badge {
@@ -369,12 +385,20 @@
         }
 
         .game-card-info {
-            padding: 20px 22px 24px;
+            display: flex;
+            flex-direction: column;
+            align-items: flex-start;
+            flex: 1;
+            padding: 18px 22px 20px;
+        }
+
+        .game-card-guide .game-card-info {
+            padding: 14px 20px;
         }
 
         .game-card-info h3 {
             margin: 0 0 8px;
-            font-size: 24px;
+            font-size: clamp(19px, 2vw, 24px);
             font-weight: 800;
             letter-spacing: 0.01em;
         }
@@ -398,6 +422,7 @@
         }
 
         .game-card-action {
+            margin-top: auto;
             display: inline-flex;
             align-items: center;
             gap: 6px;
@@ -486,7 +511,7 @@
 
         /* ===== Footer ===== */
         .game-footer {
-            margin-top: 56px;
+            margin-top: 32px;
             text-align: center;
             font-size: 12px;
             color: rgba(255, 255, 255, 0.3);
@@ -494,7 +519,7 @@
         }
 
         /* ===== Responsive ===== */
-        @media (max-width: 720px) {
+        @media (width < 840px) {
             .game-shell {
                 padding: 20px 16px 48px;
             }
@@ -502,26 +527,46 @@
             .game-topbar {
                 flex-direction: column;
                 align-items: flex-start;
+                gap: 12px;
+                margin-bottom: 18px;
             }
 
             .game-topbar-links {
                 width: 100%;
-                justify-content: flex-start;
+                justify-content: space-evenly;
                 border-radius: 18px;
-                overflow-x: auto;
             }
 
             .game-hero {
-                padding: 32px 24px;
+                padding: 20px;
+                margin-bottom: 18px;
                 border-radius: 22px;
             }
+        }
 
+        @media (width < 760px) {
             .game-grid {
-                grid-template-columns: 1fr;
+                --gap: 18px;
             }
 
-            .game-card-media {
-                height: 180px;
+            .game-card-guide {
+                flex-direction: column;
+            }
+        }
+
+        @media (width < 560px) {
+            .game-topbar-links {
+                flex-wrap: wrap;
+            }
+
+            .game-topbar-links a {
+                flex: 1 0 22%;
+                padding: 8px 3px;
+                text-align: center;
+            }
+
+            .game-topbar-links a:nth-last-child(-n+3) {
+                flex-basis: 30%;
             }
         }
     </style>
@@ -546,7 +591,7 @@
         <nav class="game-topbar" aria-label="博客导航">
             <a class="game-topbar-brand" href="/">
                 <span class="brand-dot"></span>
-                0xt5 Blog
+                QiuXt5 Blog
             </a>
             <div class="game-topbar-links">
                 <a href="/">首页</a>
@@ -562,8 +607,8 @@
         <!-- Hero header -->
         <section class="game-hero">
             <div class="game-hero-inner">
-                <div class="game-hero-kicker">0xt5 ParticleX Hub</div>
-                <h1 class="game-hero-title">游戏选择页 ψ(｀∇´)ψ！</h1>
+                <div class="game-hero-kicker">QiuXt5 ParticleX Hub</div>
+                <h1 class="game-hero-title">游戏选择页 <span>ψ(｀∇´)ψ！</span></h1>
                 <p class="game-hero-desc">好好玩 好好玩哈 ＜（＾－＾）＞</p>
             </div>
         </section>
@@ -573,7 +618,7 @@
             <article class="game-card game-card-guide">
                 <a class="game-card-media" href="/game/tutorial/" aria-label="打开游戏前置教程">
                     <div class="game-card-badge">Guide</div>
-                    <img class="game-card-cover" src="/game/assets/tutorial-cover.png" alt="游戏前置教程封面" />
+                    <img class="game-card-cover" src="/game/assets/tutorial-cover.png" width="1672" height="941" alt="游戏前置教程封面" />
                 </a>
                 <div class="game-card-inner">
                     <div class="game-card-info">
@@ -587,7 +632,7 @@
             <a class="game-card game-card-active" href="/game/hand-project/index.html">
                 <div class="game-card-media">
                     <div class="game-card-badge">AI</div>
-                    <img class="game-card-cover" src="/game/assets/hand-project-cover.png" alt="序章·从粒子里出发封面" />
+                    <img class="game-card-cover" src="/game/assets/hand-project-cover.png" width="1662" height="946" alt="序章·从粒子里出发封面" />
                 </div>
                 <div class="game-card-inner">
                     <div class="game-card-info">
@@ -599,9 +644,9 @@
             </a>
 
             <a class="game-card game-card-active" href="/game/air-writing/index.html">
-                <div class="game-card-media game-card-media-air-writing">
+                <div class="game-card-media">
                     <div class="game-card-badge">New</div>
-                    <img class="game-card-cover game-card-cover-contain" src="/game/assets/air-writing-cover.png" alt="空中写字封面" />
+                    <img class="game-card-cover" src="/game/assets/air-writing-cover.png" width="1086" height="1448" alt="空中写字封面" />
                 </div>
                 <div class="game-card-inner">
                     <div class="game-card-info">
@@ -613,7 +658,34 @@
             </a>
         </section>
 
-        <div class="game-footer">0xt5 ParticleX Hub · Motion Lab</div>
+        <div class="game-footer">QiuXt5 ParticleX Hub · Motion Lab</div>
     </main>
+    <script>
+        const grid = document.querySelector('.game-grid');
+        const guide = grid.querySelector('.game-card-guide img');
+        const covers = [...grid.querySelectorAll('.game-card-active img')];
+
+        function coverRatio(image) {
+            if (image.naturalHeight) return image.naturalWidth / image.naturalHeight;
+            return image.getAttribute('width') / image.getAttribute('height');
+        }
+
+        function layoutCovers() {
+            const [first, second] = covers.map(coverRatio);
+            const wide = Math.max(first, second);
+            const tall = Math.min(first, second);
+            grid.style.setProperty('--guide-ratio', coverRatio(guide));
+            grid.style.setProperty('--first-share', first / (first + second));
+            grid.style.setProperty('--wide-share', wide / (first + second));
+            grid.style.setProperty('--tall-ratio', tall);
+            grid.classList.toggle('is-split', wide / tall >= 1.4);
+            covers.forEach(image => {
+                image.closest('.game-card').classList.toggle('is-tall', coverRatio(image) === tall);
+            });
+        }
+
+        layoutCovers();
+        for (const image of [guide, ...covers]) image.addEventListener('load', layoutCovers);
+    </script>
 </body>
 </html>

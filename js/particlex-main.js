@@ -1,3 +1,5 @@
+let themeTransition = null;
+
 const app = Vue.createApp({
     mixins: Object.values(mixins),
     data() {
@@ -11,15 +13,9 @@ const app = Vue.createApp({
             renderers: [],
         };
     },
-    created() {
-        window.addEventListener("load", () => {
-            this.loading = false;
-            this.$nextTick(() => {
-                this.initHomeTyped();
-            });
-        });
-    },
     mounted() {
+        this.loading = false;
+        this.$nextTick(() => window.clearTimeout(loadingTimeout));
         this.initColorTheme();
         window.addEventListener("scroll", this.handleScroll, {
             capture: true,
@@ -30,7 +26,8 @@ const app = Vue.createApp({
         this.applyRandomTagColors();
         this.initTabTitleSwap();
         this.initHomeTyped();
-        this.initHomeOrbit();
+        const home = document.getElementById("home-info");
+        if (home && home.dataset.homeVisual !== "pixel-world") this.initHomeOrbit();
         this.initLinkCardParallax();
     },
     methods: {
@@ -66,12 +63,46 @@ const app = Vue.createApp({
                 window.__particlexThemeMediaBound = true;
             }
         },
-        toggleColorTheme() {
-            const nextTheme = this.isDarkTheme ? "light" : "dark";
-            this.colorTheme = nextTheme;
-            document.documentElement.setAttribute("data-theme", nextTheme);
-            localStorage.setItem("particlex-color-theme", nextTheme);
-            window.__particlexCommentThemeSync?.();
+        toggleColorTheme(event) {
+            const root = document.documentElement;
+            const button = event?.currentTarget;
+            const applyTheme = () => {
+                this.colorTheme = this.isDarkTheme ? "light" : "dark";
+                root.dataset.theme = this.colorTheme;
+                try {
+                    localStorage.setItem("particlex-color-theme", this.colorTheme);
+                } catch {
+                    // Storage can be disabled while browsing.
+                }
+                window.__particlexCommentThemeSync?.();
+                return this.$nextTick();
+            };
+
+            themeTransition?.skipTransition();
+            if (!button || !document.startViewTransition ||
+                window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+                return applyTheme();
+            }
+
+            const rect = button.getBoundingClientRect();
+            const x = rect.left + rect.width / 2;
+            const y = rect.top + rect.height / 2;
+            const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
+            root.style.setProperty("--theme-origin", `${x}px ${y}px`);
+            root.style.setProperty("--theme-reach", radius + "px");
+            root.classList.add("theme-revealing");
+
+            const transition = document.startViewTransition(applyTheme);
+            themeTransition = transition;
+            // A second click or a viewport resize can skip the snapshot.
+            transition.ready.catch(() => {});
+            transition.finished.then(() => {
+                if (themeTransition !== transition) return;
+                themeTransition = null;
+                root.classList.remove("theme-revealing");
+                root.style.removeProperty("--theme-origin");
+                root.style.removeProperty("--theme-reach");
+            });
         },
         render() {
             for (let i of this.renderers) i();
