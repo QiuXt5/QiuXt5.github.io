@@ -1,5 +1,17 @@
 let themeTransition = null;
 
+// The live canvases follow the same eased value as the night mask.
+function themeNightLevel() {
+    if (!themeTransition) return Number(document.documentElement.dataset.theme === "dark");
+    const { mask, start } = themeTransition;
+    return mask ? Number(mask.getPropertyValue("--theme-night")) : start;
+}
+
+function themeTint(day, night, level) {
+    const channels = day.map((value, i) => Math.round(value + (night[i] - value) * level));
+    return "rgb(" + channels.join(",") + ")";
+}
+
 const app = Vue.createApp({
     mixins: Object.values(mixins),
     data() {
@@ -27,7 +39,9 @@ const app = Vue.createApp({
         this.initTabTitleSwap();
         this.initHomeTyped();
         const home = document.getElementById("home-info");
-        if (home && home.dataset.homeVisual !== "pixel-world") this.initHomeOrbit();
+        if (home && home.dataset.homeVisual !== "pixel-world") {
+            this.initHomeOrbit();
+        }
         this.initLinkCardParallax();
     },
     methods: {
@@ -64,6 +78,15 @@ const app = Vue.createApp({
             }
         },
         toggleColorTheme(event) {
+            // Retain both snapshots on rapid clicks and retrace the same frames.
+            if (themeTransition) {
+                themeTransition.reversed = !themeTransition.reversed;
+                for (const animation of themeTransition.animations) {
+                    animation.updatePlaybackRate(themeTransition.reversed ? -1 : 1);
+                }
+                return;
+            }
+
             const root = document.documentElement;
             const button = event?.currentTarget;
             const applyTheme = () => {
@@ -78,8 +101,7 @@ const app = Vue.createApp({
                 return this.$nextTick();
             };
 
-            themeTransition?.skipTransition();
-            if (!button || !document.startViewTransition ||
+            if (!button || !document.startViewTransition || !CSS.registerProperty ||
                 window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
                 return applyTheme();
             }
@@ -87,20 +109,48 @@ const app = Vue.createApp({
             const rect = button.getBoundingClientRect();
             const x = rect.left + rect.width / 2;
             const y = rect.top + rect.height / 2;
-            const radius = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y));
-            root.style.setProperty("--theme-origin", `${x}px ${y}px`);
+            const thumb = button.querySelector(".theme-toggle-thumb")?.getBoundingClientRect();
+            const offset = thumb ? Math.abs(thumb.left + thumb.width / 2 - x) : 0;
+            const nightX = x + offset;
+            const radius = Math.hypot(Math.max(nightX, innerWidth - nightX), Math.max(y, innerHeight - y));
+            root.style.setProperty("--theme-x", x - offset + "px");
+            root.style.setProperty("--theme-y", y + "px");
+            root.style.setProperty("--theme-travel", offset * 2 + "px");
             root.style.setProperty("--theme-reach", radius + "px");
             root.classList.add("theme-revealing");
 
+            const state = { start: Number(this.isDarkTheme), reversed: false, animations: [] };
+            themeTransition = state;
             const transition = document.startViewTransition(applyTheme);
-            themeTransition = transition;
-            // A second click or a viewport resize can skip the snapshot.
-            transition.ready.catch(() => {});
-            transition.finished.then(() => {
-                if (themeTransition !== transition) return;
+            // Some browsers hit-test the transition snapshot as <html>.
+            const onSnapshotClick = (click) => {
+                if (click.target !== root) return;
+                if (click.clientX >= rect.left && click.clientX <= rect.right &&
+                    click.clientY >= rect.top && click.clientY <= rect.bottom) {
+                    this.toggleColorTheme(click);
+                }
+            };
+            document.addEventListener("click", onSnapshotClick);
+            transition.ready.then(() => {
+                if (state.reversed) return transition.skipTransition();
+                const layer = state.start ? "::view-transition-old(root)" : "::view-transition-new(root)";
+                state.mask = getComputedStyle(root, layer);
+                state.animations = document.getAnimations().filter(animation =>
+                    animation.effect?.pseudoElement?.startsWith("::view-transition")
+                );
+            }).catch(() => {}); // Resizing the viewport can cancel capture.
+            transition.finished.then(async () => {
+                document.removeEventListener("click", onSnapshotClick);
+                if (state.reversed) {
+                    await applyTheme();
+                    // Commit the restored thumb position before enabling normal CSS transitions.
+                    button.getBoundingClientRect();
+                }
                 themeTransition = null;
                 root.classList.remove("theme-revealing");
-                root.style.removeProperty("--theme-origin");
+                root.style.removeProperty("--theme-x");
+                root.style.removeProperty("--theme-y");
+                root.style.removeProperty("--theme-travel");
                 root.style.removeProperty("--theme-reach");
             });
         },
@@ -342,7 +392,7 @@ const app = Vue.createApp({
             });
         },
         applyRandomTagColors() {
-            const palette = ["#ffa2c4", "#00bcd4", "#03a9f4", "#00a596", "#ff7d73"];
+            const palette = ["#ff88ae", "#6ddbe7", "#77b7ff", "#77dfb6", "#ffb271"];
             const mapping = new Map();
             const shuffled = palette
                 .map((color) => ({ color, sort: Math.random() }))
@@ -359,14 +409,7 @@ const app = Vue.createApp({
 
             document.querySelectorAll("[data-tag-name]").forEach((element) => {
                 const tagName = element.getAttribute("data-tag-name") || "";
-                const role = element.getAttribute("data-tag-color-role") || "text";
-                const color = pickColor(tagName);
-                if (role === "bg") {
-                    element.style.background = color;
-                    element.style.color = "#fff";
-                } else {
-                    element.style.color = color;
-                }
+                element.style.setProperty("--tag-color", pickColor(tagName));
             });
         },
         initHomeTyped() {
@@ -828,6 +871,42 @@ const app = Vue.createApp({
 
                 card.addEventListener("pointerleave", reset);
                 card.addEventListener("blur", reset);
+
+                const details = card.querySelector(".link-card-details");
+                const description = details?.querySelector("p");
+                if (!description) return;
+
+                let scrollAnimation;
+                let scrollDistance = 0;
+                const updateDescriptionScroll = () => {
+                    const distance = card.matches(":hover, :focus-visible")
+                        ? Math.max(0, description.offsetHeight - details.clientHeight)
+                        : 0;
+                    if (distance === scrollDistance) return;
+                    scrollDistance = distance;
+                    scrollAnimation?.cancel();
+                    if (!distance) return;
+
+                    const travel = Math.max(750, distance * 42);
+                    const topPause = 1000;
+                    const bottomPause = 1250;
+                    const duration = topPause + travel * 2 + bottomPause;
+                    const bottom = "translateY(-" + distance + "px)";
+                    scrollAnimation = description.animate([
+                        { transform: "translateY(0)" },
+                        { transform: "translateY(0)", offset: topPause / duration, easing: "ease-in-out" },
+                        { transform: bottom, offset: (topPause + travel) / duration },
+                        { transform: bottom, offset: (topPause + travel + bottomPause) / duration, easing: "ease-in-out" },
+                        { transform: "translateY(0)" },
+                    ], { duration, iterations: Infinity });
+                };
+
+                for (const event of ["pointerenter", "pointerleave", "focus", "blur"]) {
+                    card.addEventListener(event, updateDescriptionScroll);
+                }
+                const descriptionSize = new ResizeObserver(updateDescriptionScroll);
+                descriptionSize.observe(details);
+                descriptionSize.observe(description);
             });
         },
         handleScroll() {
@@ -840,11 +919,6 @@ const app = Vue.createApp({
             if (wrap) {
                 if (newScrollTop <= window.innerHeight - 100) this.menuColor = true;
                 else this.menuColor = false;
-                const wrapTop = newScrollTop <= 400 ? "-" + newScrollTop / 5 + "px" : "-80px";
-                if (this._lastWrapTop !== wrapTop) {
-                    wrap.style.top = wrapTop;
-                    this._lastWrapTop = wrapTop;
-                }
             }
             this.scrollTop = newScrollTop;
         },

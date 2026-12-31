@@ -6,8 +6,6 @@
     <title>序章·从粒子里出发 | QiuXt5 Blog</title>
     <link rel="icon" href="/images/custom-particlex-avatar.png" />
 
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-    <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
 
     <style>
         :root {
@@ -88,7 +86,9 @@
             border: 1px solid rgba(255, 255, 255, 0.12);
             border-radius: 24px;
             box-shadow: 0 24px 70px rgba(0, 0, 0, 0.2);
+            max-height: 100%;
             max-width: 560px;
+            overflow-y: auto;
             padding: 32px 30px 28px;
             text-align: center;
             -webkit-backdrop-filter: blur(20px) saturate(140%);
@@ -243,6 +243,12 @@
             transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
         }
 
+        .top-bar { right: 18px; flex-wrap: wrap; gap: 8px; }
+        .top-bar [hidden] { display: none; }
+        #modeSelect { cursor: pointer; color-scheme: dark; max-width: 100%; }
+        #modeHint { margin: 0; min-height: 34px; font-size: 13px; }
+        #switchProgress { width: 108px; accent-color: #8de9ff; }
+
         .top-link:hover {
             background:
                 linear-gradient(135deg, rgba(53, 76, 104, 0.82), rgba(22, 34, 54, 0.76)),
@@ -265,6 +271,13 @@
             color: rgba(255, 215, 208, 0.95);
         }
 
+        @media (max-height: 700px) {
+            .startup-layer {
+                padding-top: 68px;
+                padding-bottom: 16px;
+            }
+        }
+
         @media (max-width: 720px) {
             .startup-card {
                 border-radius: 22px;
@@ -284,7 +297,10 @@
 <body>
     <div class="top-bar">
         <a class="top-link" href="/game/">返回 game</a>
-        <div class="mode-chip" id="modeChip">等待启动</div>
+        <div class="mode-chip" id="modeChip" role="status">等待启动</div>
+        <select class="mode-chip" id="modeSelect" aria-label="特效模式" hidden></select>
+        <progress id="switchProgress" max="900" value="0" aria-label="手势切换进度" hidden></progress>
+        <p class="mode-chip" id="modeHint" hidden></p>
     </div>
 
     <div class="startup-layer" id="startupLayer">
@@ -297,7 +313,7 @@
             <ul class="hint-list">
                 <li>五指张开：触发粒子生成</li>
                 <li>双手食指靠近并保持：切换模式</li>
-                <li>如果启动失败，会在下面直接显示错误原因</li>
+                <li>也可以在顶部菜单直接选择特效</li>
             </ul>
             <div class="action-row">
                 <button class="start-button" id="startButton" type="button">启动相机并进入</button>
@@ -309,6 +325,7 @@
     <video class="input_video" autoplay playsinline muted></video>
     <canvas class="output_canvas"></canvas>
 
+    <script src="../assets/hand-tracking.js?v=2"></script>
     <script>
         const videoElement = document.querySelector(".input_video");
         const canvasElement = document.querySelector(".output_canvas");
@@ -317,9 +334,16 @@
         const statusText = document.getElementById("statusText");
         const startupCard = document.getElementById("startupCard");
         const modeChip = document.getElementById("modeChip");
+        const modeSelect = document.getElementById("modeSelect");
+        const modeHint = document.getElementById("modeHint");
+        const switchProgress = document.getElementById("switchProgress");
+        const startupLayer = document.getElementById("startupLayer");
+        const { HandTracker, HandCamera, cameraError, landmarkDistance } = GameHandTracking;
+        const tracker = new HandTracker();
+        let startupAnimation = 0;
 
         function setStatus(text, type) {
-            statusText.innerHTML = text;
+            statusText.textContent = text;
             statusText.className = "status-text" + (type ? " " + type : "");
         }
 
@@ -329,13 +353,16 @@
         }
 
         function hideStartup() {
-            const layer = document.getElementById("startupLayer");
-            if (!layer) return;
-            layer.style.pointerEvents = "none";
+            startupLayer.style.pointerEvents = "none";
             startupCard.classList.add("hidden");
-            window.setTimeout(() => {
-                layer.style.display = "none";
-            }, 380);
+            startupAnimation = setTimeout(() => { startupLayer.style.display = "none"; }, 380);
+        }
+
+        function showStartup() {
+            clearTimeout(startupAnimation);
+            startupLayer.style.display = "";
+            startupLayer.style.pointerEvents = "";
+            startupCard.classList.remove("hidden");
         }
 
         function resizeCanvas() {
@@ -350,19 +377,29 @@
         }
         resizeCanvas();
 
-        function fingersUp(hand) {
-            let n = 0;
-            [[8, 6], [12, 10], [16, 14], [20, 18]].forEach(([t, p]) => {
-                if (hand[t].y < hand[p].y) n++;
-            });
-            return n;
+        const isPeace = ({ open: [index, middle, ring, pinky] }) => index && middle && !ring && !pinky;
+        const isIndexOnly = ({ open: [index, middle, ring, pinky], openPalm }) =>
+            index && !openPalm && Number(middle) + Number(ring) + Number(pinky) <= 1;
+
+        function cameraRect(video, width, height) {
+            const scale = Math.max(width / video.videoWidth, height / video.videoHeight);
+            const w = video.videoWidth * scale;
+            const h = video.videoHeight * scale;
+            return { x: (width - w) / 2, y: (height - h) / 2, w, h };
         }
 
-        function isPeace(hand) {
-            return hand[8].y < hand[6].y &&
-                hand[12].y < hand[10].y &&
-                hand[16].y > hand[14].y &&
-                hand[20].y > hand[18].y;
+        function drawCamera(ctx, video, width, height) {
+            const { x, y, w, h } = cameraRect(video, width, height);
+            ctx.drawImage(video, x, y, w, h);
+        }
+
+        function projectHands(hands, video, width, height) {
+            const { x, y, w, h } = cameraRect(video, width, height);
+            return hands.map((hand) => ({
+                ...hand,
+                landmarks: hand.landmarks.map((point) => ({ x: (x + point.x * w) / width,
+                    y: (y + point.y * h) / height }))
+            }));
         }
 
         function palmPos(hand, width, height) {
@@ -376,47 +413,6 @@
                 x: sum.x / joints.length * width,
                 y: sum.y / joints.length * height
             };
-        }
-
-        const landmarkHistory = new Map();
-
-        function smoothHandLandmarks(results) {
-            const hands = results.multiHandLandmarks || [];
-            const handedness = results.multiHandedness || [];
-            const activeKeys = new Set();
-
-            const smoothedHands = hands.map((hand, handIndex) => {
-                const key = handedness[handIndex]?.label || `hand-${handIndex}`;
-                activeKeys.add(key);
-                const previous = landmarkHistory.get(key);
-
-                if (!previous || previous.length !== hand.length) {
-                    const initial = hand.map((point) => ({ ...point }));
-                    landmarkHistory.set(key, initial);
-                    return initial;
-                }
-
-                const smoothed = hand.map((point, pointIndex) => {
-                    const old = previous[pointIndex];
-                    const movement = Math.hypot(point.x - old.x, point.y - old.y);
-                    const alpha = movement > 0.025 ? 0.82 : 0.58;
-                    return {
-                        ...point,
-                        x: old.x + (point.x - old.x) * alpha,
-                        y: old.y + (point.y - old.y) * alpha,
-                        z: old.z + (point.z - old.z) * alpha
-                    };
-                });
-
-                landmarkHistory.set(key, smoothed);
-                return smoothed;
-            });
-
-            for (const key of landmarkHistory.keys()) {
-                if (!activeKeys.has(key)) landmarkHistory.delete(key);
-            }
-
-            return smoothedHands;
         }
 
         class BaseMode {
@@ -441,7 +437,6 @@
                 super(canvas, ctx);
                 this.shape = shape;
                 this.particles = [];
-                this.fireworkCooldown = {};
                 this.zezeTimer = 0;
             }
 
@@ -457,7 +452,7 @@
                     isFirework: false,
                     life: 1
                 }));
-                this.fireworkCooldown = {};
+                this.lastBurst = new WeakMap();
                 this.zezeTimer = 0;
             }
 
@@ -498,10 +493,7 @@
                 });
             }
 
-            shapeBurst(cx, cy, handIndex) {
-                if (this.fireworkCooldown[handIndex] > 0) return;
-                this.fireworkCooldown[handIndex] = 40;
-
+            shapeBurst(cx, cy) {
                 const points = this.shapePoints();
                 const baseHue = this.shape === "heart"
                     ? Math.random() * 60 + 330
@@ -528,13 +520,9 @@
                 const width = this.canvas.width;
                 const height = this.canvas.height;
 
-                Object.keys(this.fireworkCooldown).forEach((handIndex) => {
-                    if (this.fireworkCooldown[handIndex] > 0) {
-                        this.fireworkCooldown[handIndex]--;
-                    }
-                });
+                const now = performance.now();
 
-                ctx.drawImage(video, 0, 0, width, height);
+                drawCamera(ctx, video, width, height);
                 ctx.fillStyle = "rgba(0,0,0,0.01)";
                 ctx.fillRect(0, 0, width, height);
 
@@ -547,10 +535,19 @@
                         this.zezeTimer = 70;
                     }
 
-                    multiHandLandmarks.forEach((hand, handIndex) => {
-                        if (fingersUp(hand) >= 4) {
-                            const pos = palmPos(hand, width, height);
-                            this.shapeBurst(pos.x, pos.y, handIndex);
+                    multiHandLandmarks.forEach((hand) => {
+                        if (hand.retained) return;
+                        const last = this.lastBurst.get(hand.key);
+                        if (!hand.openPalm) {
+                            if (last && now - last.openAt > 80) this.lastBurst.delete(hand.key);
+                            return;
+                        }
+                        if (!last || now - last.at >= 1000) {
+                            const pos = palmPos(hand.landmarks, width, height);
+                            this.shapeBurst(pos.x, pos.y);
+                            this.lastBurst.set(hand.key, { at: now, openAt: now });
+                        } else {
+                            last.openAt = now;
                         }
                     });
                 }
@@ -643,12 +640,12 @@
 
                 ctx.save();
                 ctx.filter = this.filter;
-                ctx.drawImage(video, 0, 0, width, height);
+                drawCamera(ctx, video, width, height);
                 ctx.restore();
 
                 if (multiHandLandmarks && multiHandLandmarks.length >= 2) {
-                    const h1 = multiHandLandmarks[0];
-                    const h2 = multiHandLandmarks[1];
+                    const h1 = multiHandLandmarks[0].landmarks;
+                    const h2 = multiHandLandmarks[1].landmarks;
                     const points = [
                         { x: h1[4].x * width, y: h1[4].y * height },
                         { x: h1[8].x * width, y: h1[8].y * height },
@@ -674,7 +671,7 @@
                     ctx.filter = this.filter === "invert(100%) contrast(140%) saturate(130%)"
                         ? "contrast(125%) saturate(130%)"
                         : "none";
-                    ctx.drawImage(video, 0, 0, width, height);
+                    drawCamera(ctx, video, width, height);
                     ctx.lineWidth = 2 + this.motionValue * 6;
                     ctx.strokeStyle = `rgba(0,255,150,${0.5 + this.motionValue * 0.5})`;
                     ctx.stroke();
@@ -690,15 +687,15 @@
                 this.particles = [];
                 this.focal = 500;
                 this.maxParticles = this.isRasenganVariant() ? 560 : 300;
-                this.spawnCooldown = {};
-                this.prevPalmPos = {};
+                this.spawnCooldown = new WeakMap();
+                this.prevPalmPos = new WeakMap();
                 this.rasenganSpawnTick = 0;
             }
 
             init() {
                 this.particles = [];
-                this.spawnCooldown = {};
-                this.prevPalmPos = {};
+                this.spawnCooldown = new WeakMap();
+                this.prevPalmPos = new WeakMap();
                 this.rasenganSpawnTick = 0;
             }
 
@@ -708,14 +705,6 @@
 
             isFingerRasengan() {
                 return this.variant === "finger-rasengan";
-            }
-
-            isIndexOnly(hand) {
-                const index = hand[8].y < hand[6].y;
-                const middle = hand[12].y < hand[10].y;
-                const ring = hand[16].y < hand[14].y;
-                const pinky = hand[20].y < hand[18].y;
-                return index && !middle && !ring && !pinky;
             }
 
             project(x, y, z) {
@@ -755,22 +744,23 @@
                 const width = this.canvas.width;
                 const height = this.canvas.height;
 
-                ctx.drawImage(video, 0, 0, width, height);
+                drawCamera(ctx, video, width, height);
                 ctx.fillStyle = "rgba(0,0,20,0.01)";
                 ctx.fillRect(0, 0, width, height);
 
                 const indexTips = [];
 
                 if (multiHandLandmarks) {
-                    multiHandLandmarks.forEach((hand, handIndex) => {
-                        const palm = palmPos(hand, width, height);
+                    multiHandLandmarks.forEach((hand) => {
+                        const handKey = hand.key;
+                        const palm = palmPos(hand.landmarks, width, height);
                         const indexTip = {
-                            x: hand[8].x * width - width / 2,
-                            y: hand[8].y * height - height / 2,
+                            x: hand.landmarks[8].x * width - width / 2,
+                            y: hand.landmarks[8].y * height - height / 2,
                             z: 0
                         };
-                        const openHand = fingersUp(hand) >= 4;
-                        const indexOnly = this.isIndexOnly(hand);
+                        const openHand = hand.openPalm;
+                        const indexOnly = isIndexOnly(hand);
 
                         const attractByPalm = this.variant === "rasengan" && openHand;
                         const attractByFinger = (this.variant !== "rasengan" && indexOnly);
@@ -786,16 +776,16 @@
                         const spawnByFinger = this.variant === "rasengan" && indexOnly;
                         const spawnByPalm = this.variant !== "rasengan" && openHand;
 
-                        if (spawnByFinger || spawnByPalm) {
+                        if (!hand.retained && (spawnByFinger || spawnByPalm)) {
                             const now = Date.now();
-                            if (!this.spawnCooldown[handIndex] || now - this.spawnCooldown[handIndex] > 500) {
-                                this.spawnCooldown[handIndex] = now;
+                            if (now - (this.spawnCooldown.get(handKey) ?? -Infinity) > 500) {
+                                this.spawnCooldown.set(handKey, now);
 
                                 const attractX = palm.x - width / 2;
                                 const attractY = palm.y - height / 2;
                                 const wx = this.variant === "rasengan" ? indexTip.x : attractX;
                                 const wy = this.variant === "rasengan" ? indexTip.y : attractY;
-                                const prev = this.prevPalmPos[handIndex];
+                                const prev = this.prevPalmPos.get(handKey);
                                 let impulse = this.isRasenganVariant()
                                     ? {
                                         x: ((attractByPalm ? palm.x - width / 2 : indexTip.x) - wx) * 0.025,
@@ -816,10 +806,10 @@
                             }
                         }
 
-                        this.prevPalmPos[handIndex] = {
+                        this.prevPalmPos.set(handKey, {
                             x: palm.x - width / 2,
                             y: palm.y - height / 2
-                        };
+                        });
                     });
                 }
 
@@ -978,7 +968,7 @@
 
             destroy() {
                 this.particles = [];
-                this.prevPalmPos = {};
+                this.prevPalmPos = new WeakMap();
                 super.destroy();
             }
         }
@@ -988,244 +978,182 @@
                 this.canvas = canvas;
                 this.ctx = ctx;
                 this.video = video;
-                this.modes = [];
                 this.currentIndex = 0;
-                this.isCrossing = false;
-                this.crossStartTime = 0;
-                this.crossThreshold = 1500;
-                this.modeNames = [
-                    "Mode 1：粒子特效-五角星",
-                    "Mode 1：粒子特效-爱心",
-                    "Mode 2：取景器-黑白",
-                    "Mode 2：取景器-反差色",
-                    "Mode 3：3D 牵引-普通版本",
-                    "Mode 3：3D 牵引-手指螺旋丸",
-                    "Mode 3：3D 牵引-螺旋丸"
+                this.resetTracking();
+                this.modes = [
+                    ["粒子特效 · 五角星", "张开手掌，释放五角星", new ParticleMode(canvas, ctx, "star")],
+                    ["粒子特效 · 爱心", "张开手掌，释放爱心", new ParticleMode(canvas, ctx, "heart")],
+                    ["取景器 · 黑白", "双手的拇指与食指框出彩色区域", new ViewfinderMode(canvas, ctx, "grayscale(100%)")],
+                    ["取景器 · 反差色", "双手的拇指与食指框出局部画面", new ViewfinderMode(canvas, ctx, "invert(100%) contrast(140%) saturate(130%)")],
+                    ["3D 牵引 · 普通", "张开手掌生成粒子，伸出食指牵引", new TetherMode(canvas, ctx, "normal")],
+                    ["3D 牵引 · 手指螺旋丸", "张开手掌生成粒子，伸出食指牵引", new TetherMode(canvas, ctx, "finger-rasengan")],
+                    ["3D 牵引 · 螺旋丸", "伸出食指生成粒子，张开手掌牵引", new TetherMode(canvas, ctx, "rasengan")]
                 ];
+                this.modes.forEach(([name], index) => modeSelect.add(new Option(name, index)));
+                this.selectMode(0);
             }
 
-            register(mode) {
-                this.modes.push(mode);
-                return this;
+            selectMode(index) {
+                if (!this.modes[index]) return;
+                this.clearSwitchProgress();
+                this.modes[this.currentIndex][2].destroy();
+                this.currentIndex = index;
+                const [, hint, mode] = this.modes[index];
+                mode.init();
+                modeSelect.value = String(index);
+                modeHint.textContent = hint;
             }
 
-            start() {
-                this.modes[this.currentIndex].init();
-                setModeText(this.modeNames[this.currentIndex]);
+            clearSwitchProgress() {
+                this.switchPair = null;
+                this.nearAt = null;
+                this.lastPairAt = -Infinity;
+                switchProgress.hidden = true;
             }
 
-            onFrame(landmarks) {
-                if (!this.modes.length) return;
-                this.checkSwitch(landmarks);
-                this.modes[this.currentIndex].update(landmarks, this.video);
+            resetTracking() {
+                this.hands = [];
+                this.switchLatched = false;
+                this.clearSwitchProgress();
             }
 
-            drawHUD() {
-                const ctx = this.ctx;
-
-                ctx.save();
-                ctx.font = "bold 20px Arial";
-                ctx.fillStyle = "rgba(255,255,255,0.8)";
-                ctx.textAlign = "left";
-                ctx.fillText(this.modeNames[this.currentIndex], 24, Math.max(this.canvas.height - 24, 28));
-                ctx.restore();
-
-                if (!this.isCrossing) return;
-
-                const elapsed = Date.now() - this.crossStartTime;
-                if (elapsed < 0) return;
-
-                const progress = Math.min(elapsed / this.crossThreshold, 1);
-                const centerX = this.canvas.width / 2;
-
-                ctx.save();
-                ctx.fillStyle = "rgba(255,255,255,0.15)";
-                ctx.fillRect(centerX - 150, 30, 300, 20);
-                ctx.fillStyle = "rgba(255,255,255,0.9)";
-                ctx.fillRect(centerX - 150, 30, 300 * progress, 20);
-                ctx.strokeStyle = "white";
-                ctx.lineWidth = 2;
-                ctx.strokeRect(centerX - 150, 30, 300, 20);
-                ctx.restore();
-            }
-
-            checkSwitch(landmarks) {
-                if (!landmarks || landmarks.length < 2) {
-                    this.isCrossing = false;
+            checkSwitch(hands, now, aspect) {
+                if (hands.length < 2) {
+                    if (now - this.lastPairAt > tracker.grace) {
+                        this.switchLatched = false;
+                        this.clearSwitchProgress();
+                    }
                     return;
                 }
-
-                const tip1 = landmarks[0][8];
-                const tip2 = landmarks[1][8];
-                const dist = Math.hypot(tip1.x - tip2.x, tip1.y - tip2.y);
-
-                if (dist < 0.05) {
-                    if (!this.isCrossing) {
-                        this.isCrossing = true;
-                        this.crossStartTime = Date.now();
-                    } else if (Date.now() - this.crossStartTime > this.crossThreshold) {
-                        this.switchNext();
-                        this.isCrossing = false;
-                    }
-                } else {
-                    this.isCrossing = false;
+                const [a, b] = hands;
+                const separation = landmarkDistance(a.raw[8], b.raw[8], aspect) / ((a.palm + b.palm) / 2);
+                if (separation > 0.64) {
+                    this.switchLatched = false;
+                    this.clearSwitchProgress();
+                    return;
+                }
+                if (this.switchLatched) {
+                    this.lastPairAt = now;
+                    return;
+                }
+                if (!a.open[0] || !b.open[0]) {
+                    if (now - this.lastPairAt > tracker.grace) this.clearSwitchProgress();
+                    return;
+                }
+                const pair = a.id + ":" + b.id;
+                if (pair !== this.switchPair || now - this.lastPairAt > tracker.grace) this.clearSwitchProgress();
+                if (this.nearAt === null && separation <= 0.46) {
+                    this.nearAt = now;
+                    this.switchPair = pair;
+                }
+                this.lastPairAt = now;
+                if (this.nearAt === null) return;
+                switchProgress.hidden = false;
+                switchProgress.value = now - this.nearAt;
+                if (switchProgress.value >= switchProgress.max) {
+                    this.switchLatched = true;
+                    this.selectMode((this.currentIndex + 1) % this.modes.length);
+                    this.lastPairAt = now;
                 }
             }
 
-            switchNext() {
-                this.modes[this.currentIndex].destroy();
-                this.currentIndex = (this.currentIndex + 1) % this.modes.length;
-                this.modes[this.currentIndex].init();
-                setModeText(this.modeNames[this.currentIndex]);
+            onResults(hands, now, aspect) {
+                this.checkSwitch(hands, now, aspect);
+                const retained = this.hands.filter((hand) => now - hand.seenAt <= tracker.grace &&
+                    !hands.some((visible) => visible.id === hand.id)).map((hand) => ({ ...hand, retained: true }));
+                this.hands = [...hands, ...retained].slice(0, 2);
+            }
+
+            draw(now) {
+                if (this.nearAt !== null && now - this.lastPairAt > Math.max(360, tracker.grace + 80)) this.clearSwitchProgress();
+                const { width, height } = this.canvas;
+                if (!this.video.videoWidth || this.video.readyState < 2) return;
+                const visible = this.hands.filter((hand) => now - hand.seenAt <= tracker.grace);
+                const hands = projectHands(visible, this.video, width, height);
+                this.ctx.save();
+                this.ctx.translate(width, 0);
+                this.ctx.scale(-1, 1);
+                this.modes[this.currentIndex][2].update(hands, this.video);
+                this.ctx.restore();
             }
         }
 
-        let appStarted = false;
-        let activeStream = null;
-        let activeHands = null;
-        let inferenceFrameId = 0;
+        let camera;
+        let controller;
+        let animationFrame = 0;
+        let nextDraw = 0;
+
+        function render(now) {
+            if (!camera || document.hidden) return;
+            if (now >= nextDraw) {
+                nextDraw = Math.max(nextDraw + 1000 / 30, now + 1000 / 60);
+                controller.draw(now);
+            }
+            animationFrame = requestAnimationFrame(render);
+        }
 
         function releaseExperience() {
-            appStarted = false;
-            window.cancelAnimationFrame(inferenceFrameId);
-            inferenceFrameId = 0;
-            activeStream?.getTracks().forEach((track) => track.stop());
-            activeStream = null;
-            videoElement.srcObject = null;
-            landmarkHistory.clear();
+            camera?.stop();
+            camera = null;
+            cancelAnimationFrame(animationFrame);
+            tracker.reset();
+            controller?.resetTracking();
+            modeSelect.hidden = true;
+            modeHint.hidden = true;
+            modeChip.hidden = false;
+            startButton.disabled = false;
+            showStartup();
+        }
 
-            const handsToClose = activeHands;
-            activeHands = null;
-            if (handsToClose?.close) {
-                Promise.resolve(handsToClose.close()).catch(() => {});
-            }
+        function showCameraError(error) {
+            releaseExperience();
+            setStatus(cameraError(error), "error");
+            setModeText("请重试", "error");
         }
 
         async function startExperience() {
-            if (appStarted) return;
-            appStarted = true;
+            if (camera) return;
             startButton.disabled = true;
             setModeText("启动中");
-            setStatus("正在加载手势识别组件并请求相机权限...", "");
-
-            if (
-                typeof window.Hands === "undefined"
-            ) {
-                setStatus("外部依赖加载失败。当前页面需要访问 jsDelivr，如果网络受限，这里会启动不了。", "error");
-                setModeText("启动失败", "error");
-                startButton.disabled = false;
-                appStarted = false;
-                return;
-            }
-
-            try {
-                resizeCanvas();
-                const isMobileViewport = Math.min(window.innerWidth, window.innerHeight) <= 720;
-
-                const controller = new MainController(canvasElement, canvasCtx, videoElement);
-                controller
-                    .register(new ParticleMode(canvasElement, canvasCtx, "star"))
-                    .register(new ParticleMode(canvasElement, canvasCtx, "heart"))
-                    .register(new ViewfinderMode(canvasElement, canvasCtx, "grayscale(100%)"))
-                    .register(new ViewfinderMode(canvasElement, canvasCtx, "invert(100%) contrast(140%) saturate(130%)"))
-                    .register(new TetherMode(canvasElement, canvasCtx, "normal"))
-                    .register(new TetherMode(canvasElement, canvasCtx, "finger-rasengan"))
-                    .register(new TetherMode(canvasElement, canvasCtx, "rasengan"))
-                    .start();
-
-                const hands = new Hands({
-                    locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-                });
-                activeHands = hands;
-
-                hands.setOptions({
-                    maxNumHands: 2,
-                    modelComplexity: isMobileViewport ? 0 : 1,
-                    minDetectionConfidence: 0.6,
-                    minTrackingConfidence: 0.65
-                });
-
-                hands.onResults((results) => {
-                    if (!appStarted || document.hidden) return;
-                    canvasCtx.save();
-                    canvasCtx.translate(canvasElement.width, 0);
-                    canvasCtx.scale(-1, 1);
-                    controller.onFrame(smoothHandLandmarks(results));
-                    canvasCtx.restore();
-                    controller.drawHUD();
-                });
-
-                if (!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia) {
-                    throw new Error("当前浏览器不支持摄像头 API，请换系统浏览器或使用 HTTPS 页面打开");
-                }
-
-                // Browsers block getUserMedia on http://127.0.0.1 — redirect to localhost
-                if (window.location.hostname === "127.0.0.1" && window.location.protocol === "http:") {
-                    const localhostUrl = window.location.href.replace("127.0.0.1", "localhost");
-                    throw new Error(`浏览器不允许在 http://127.0.0.1 下访问摄像头。请改为访问：<a href="${localhostUrl}" style="color:#b8e8ff;font-weight:700;text-decoration:underline">${localhostUrl}</a>`);
-                }
-
-                const stream = await navigator.mediaDevices.getUserMedia({
-                    audio: false,
-                    video: {
-                        facingMode: "user",
-                        width: { ideal: isMobileViewport ? 640 : 1280 },
-                        height: { ideal: isMobileViewport ? 480 : 720 }
-                    },
-                });
-
-                activeStream = stream;
-                videoElement.srcObject = stream;
-                videoElement.muted = true;
-                videoElement.playsInline = true;
-                await videoElement.play();
-
-                if (!videoElement.videoWidth) {
-                    await new Promise((resolve) => {
-                        videoElement.onloadedmetadata = resolve;
-                    });
-                }
-
-                let sendingFrame = false;
-                const sendFrame = async () => {
-                    if (!appStarted) return;
-                    if (!document.hidden && !sendingFrame && videoElement.readyState >= 2) {
-                        sendingFrame = true;
-                        try {
-                            await hands.send({ image: videoElement });
-                        } catch (frameError) {
-                            console.error(frameError);
-                        } finally {
-                            sendingFrame = false;
-                        }
-                    }
-                    inferenceFrameId = window.requestAnimationFrame(sendFrame);
-                };
-                inferenceFrameId = window.requestAnimationFrame(sendFrame);
-
-                setStatus("启动成功。请把手放进画面里开始玩。", "success");
-                setModeText("摄像头已启动", "success");
+            setStatus("正在请求相机权限并加载手势识别…", "");
+            if (!controller) controller = new MainController(canvasElement, canvasCtx, videoElement);
+            let ready = false;
+            const session = new HandCamera(videoElement, (results, now) => {
+                const aspect = videoElement.videoWidth / videoElement.videoHeight || 1;
+                controller.onResults(tracker.update(results, now, aspect), now, aspect);
+                if (ready) return;
+                ready = true;
+                modeChip.hidden = true;
+                modeHint.hidden = false;
+                modeSelect.hidden = false;
                 hideStartup();
+                animationFrame = requestAnimationFrame(render);
+            }, showCameraError);
+            camera = session;
+            try {
+                await session.start();
             } catch (error) {
-                console.error(error);
-                releaseExperience();
-                setStatus(`启动失败：${error && error.message ? error.message : "未知错误"}。请检查相机权限，或者刷新后重试。`, "error");
-                setModeText("启动失败", "error");
-                startButton.disabled = false;
-                appStarted = false;
+                if (camera === session) showCameraError(error);
             }
         }
 
+        modeSelect.addEventListener("change", () => controller?.selectMode(Number(modeSelect.value)));
         document.addEventListener("visibilitychange", () => {
-            if (!appStarted) return;
-            if (document.hidden) {
-                videoElement.pause();
-            } else {
-                videoElement.play().catch(() => {});
-            }
+            if (!camera) return;
+            const session = camera;
+            cancelAnimationFrame(animationFrame);
+            tracker.reset();
+            controller.resetTracking();
+            session.setPaused(document.hidden).catch((error) => {
+                if (camera === session) showCameraError(error);
+            });
+            if (!document.hidden && !modeSelect.hidden) animationFrame = requestAnimationFrame(render);
         });
-        window.addEventListener("pagehide", releaseExperience, { once: true });
-
+        window.addEventListener("pagehide", () => {
+            releaseExperience();
+            setModeText("等待启动");
+            setStatus("点击按钮重新启动摄像头。", "");
+        });
         startButton.addEventListener("click", startExperience);
     </script>
 </body>

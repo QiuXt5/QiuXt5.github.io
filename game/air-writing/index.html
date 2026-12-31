@@ -41,7 +41,6 @@
 
     body {
       min-width: 320px;
-      touch-action: none;
       user-select: none;
     }
 
@@ -85,6 +84,8 @@
 
     #drawCanvas {
       z-index: 2;
+      pointer-events: auto;
+      touch-action: none;
     }
 
     #fxCanvas {
@@ -141,6 +142,9 @@
       pointer-events: auto;
       transition: transform 0.18s ease, border-color 0.18s ease, background 0.18s ease;
     }
+
+    .topbar button[hidden] { display: none; }
+    .topbar button { cursor: pointer; }
 
     .game-back:hover {
       transform: translateY(-1px);
@@ -330,6 +334,9 @@
       top: 50%;
       width: min(680px, calc(100vw - 36px));
       max-height: min(78vh, 680px);
+      max-height: min(78dvh, 680px);
+      overflow-y: auto;
+      touch-action: pan-y;
       padding: 18px;
       transform: translate(-50%, -48%) scale(0.96);
       opacity: 0;
@@ -486,9 +493,12 @@
       border: 1px solid rgba(255, 255, 255, 0.12);
       border-radius: 24px;
       box-shadow: 0 24px 70px rgba(0, 0, 0, 0.24);
+      max-height: 100%;
       max-width: 650px;
+      overflow-y: auto;
       padding: 36px 34px 32px;
       text-align: center;
+      touch-action: pan-y;
       -webkit-backdrop-filter: blur(20px) saturate(140%);
       backdrop-filter: blur(20px) saturate(140%);
       pointer-events: auto;
@@ -559,6 +569,8 @@
       display: flex;
       justify-content: center;
       margin-bottom: 18px;
+      flex-wrap: wrap;
+      gap: 10px;
     }
 
     .start-button {
@@ -592,6 +604,16 @@
       cursor: wait;
       opacity: 0.7;
       transform: none;
+    }
+
+    .pointer-button {
+      min-height: 44px;
+      padding: 0 16px;
+      color: var(--text);
+      background: transparent;
+      border: 1px solid rgba(141, 233, 255, 0.22);
+      border-radius: 999px;
+      cursor: pointer;
     }
 
     .startup-status {
@@ -866,7 +888,7 @@
       opacity: 0;
       transform: translate3d(-60px, -60px, 0) scale(0.84);
       pointer-events: none;
-      transition: opacity 120ms ease, transform 80ms linear;
+      transition: opacity 120ms ease;
     }
 
     .finger-cursor.visible {
@@ -911,14 +933,15 @@
       position: absolute;
       z-index: 12;
       left: 50%;
-      top: 50%;
+      bottom: 18px;
       width: min(560px, calc(100vw - 36px));
       padding: 18px;
       border: 1px solid rgba(255, 118, 95, 0.45);
       border-radius: 8px;
       background: rgba(25, 12, 12, 0.9);
       box-shadow: var(--shadow);
-      transform: translate(-50%, -50%);
+      transform: translateX(-50%);
+      pointer-events: none;
     }
 
     .error[hidden] {
@@ -936,6 +959,13 @@
       color: #ffd7d0;
       font-size: 13px;
       line-height: 1.55;
+    }
+
+    @media (max-height: 700px) {
+      .startup-layer {
+        padding-top: 62px;
+        padding-bottom: 16px;
+      }
     }
 
     @media (max-width: 760px) {
@@ -1029,16 +1059,17 @@
         <div class="startup-badge">Air Writing Lab</div>
         <h1>第一章·空中写字</h1>
         <p class="startup-desc">
-          这个页面需要相机权限。点击下方按钮后，允许浏览器访问摄像头，画面启动后就可以在镜头前隔空写字。
+          开启相机可用手势写字，也可以直接用鼠标或触屏画。
         </p>
         <ul class="hint-list">
-          <li>食指和中指合拢：开始写字</li>
+          <li>伸直并拢食指和中指：落笔。分开双指：抬笔</li>
           <li>张开整个手掌：打开或关闭工具面板</li>
-          <li>双手食指同时出现：缩放画布</li>
-          <li>启动失败时，会在下方显示具体错误原因</li>
+          <li>伸出双手食指，拉开或靠近：缩放画布</li>
+          <li>伸出拇指与食指，其余手指收起：让笔迹化成粒子</li>
         </ul>
         <div class="action-row">
           <button class="start-button" id="startButton" type="button">启动相机并进入</button>
+          <button class="pointer-button" id="pointerButton" type="button">用鼠标或触屏</button>
         </div>
         <p class="startup-status" id="startupStatus">准备就绪。点击按钮后，如果浏览器弹窗询问权限，请选择“允许”。</p>
       </div>
@@ -1048,6 +1079,8 @@
       <div class="topbar-left" aria-live="polite">
         <a class="game-back" href="/game/">返回 game</a>
         <div class="launch-state" id="launchState">等待启动</div>
+        <button class="game-back" id="toolButton" type="button" aria-controls="controlPanel" aria-expanded="false" hidden>工具</button>
+        <button class="game-back" id="cameraButton" type="button" hidden>启用相机</button>
       </div>
       <div class="meters">
         <div class="meter"><span id="cameraDot" class="dot warn"></span><span id="cameraState">摄像头</span></div>
@@ -1059,7 +1092,7 @@
 
     <span id="statusText" class="sr-only">等待启动</span>
 
-    <section id="controlPanel" class="panel" aria-hidden="true">
+    <section id="controlPanel" class="panel" aria-hidden="true" inert>
       <div class="panel-head">
         <div class="panel-title">
           <button class="selectable panel-close" type="button" data-selectable data-action="close-panel" aria-label="关闭工具面板">×</button>
@@ -1134,14 +1167,13 @@
     <div id="fingerCursor" class="finger-cursor" aria-hidden="true"></div>
     <div id="toast" class="toast"><strong>整掌</strong> 打开面板 · <strong>食指+中指合拢</strong> 写字 · <strong>双手食指</strong> 缩放 · <strong>拇指+食指张开</strong> 消散</div>
 
-    <aside id="errorBox" class="error" hidden>
+    <aside id="errorBox" class="error" role="alert" hidden>
       <h2>无法启动摄像头或 MediaPipe</h2>
       <p id="errorText"></p>
     </aside>
   </main>
 
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/camera_utils/camera_utils.js"></script>
-  <script src="https://cdn.jsdelivr.net/npm/@mediapipe/hands/hands.js"></script>
+  <script src="../assets/hand-tracking.js?v=2"></script>
   <script>
     (() => {
       const videoElement = document.getElementById("camera");
@@ -1169,59 +1201,22 @@
       const startupCard = document.getElementById("startupCard");
       const startupLayer = document.getElementById("startupLayer");
       const startupStatus = document.getElementById("startupStatus");
+      const pointerButton = document.getElementById("pointerButton");
+      const toolButton = document.getElementById("toolButton");
+      const cameraButton = document.getElementById("cameraButton");
+      const { HandTracker, HandCamera, cameraError, landmarkDistance } = GameHandTracking;
+      const tracker = new HandTracker();
 
       const clamp = (value, min, max) => Math.max(min, Math.min(max, value));
       const lerp = (a, b, t) => a + (b - a) * t;
       const distance = (a, b) => Math.hypot(a.x - b.x, a.y - b.y);
       const midpoint = (a, b) => ({ x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
-      const GESTURE_SMOOTHING = 0.72;
-      let appStarted = false;
-      let appStarting = false;
-      let activeCamera = null;
-      let activeHandsProcessor = null;
+      let entered = false;
+      let camera = null;
       let renderFrameId = 0;
       let renderLoopStarted = false;
-      const landmarkHistory = new Map();
-      const isInteractive = () => appStarted;
-
-      function smoothDetectedHands(results) {
-        const hands = results.multiHandLandmarks || [];
-        const handedness = results.multiHandedness || [];
-        const activeKeys = new Set();
-
-        const smoothedHands = hands.map((hand, handIndex) => {
-          const key = handedness[handIndex]?.label || `hand-${handIndex}`;
-          activeKeys.add(key);
-          const previous = landmarkHistory.get(key);
-
-          if (!previous || previous.length !== hand.length) {
-            const initial = hand.map((point) => ({ ...point }));
-            landmarkHistory.set(key, initial);
-            return initial;
-          }
-
-          const smoothed = hand.map((point, pointIndex) => {
-            const old = previous[pointIndex];
-            const movement = Math.hypot(point.x - old.x, point.y - old.y);
-            const alpha = movement > 0.022 ? 0.84 : 0.64;
-            return {
-              ...point,
-              x: old.x + (point.x - old.x) * alpha,
-              y: old.y + (point.y - old.y) * alpha,
-              z: old.z + (point.z - old.z) * alpha
-            };
-          });
-
-          landmarkHistory.set(key, smoothed);
-          return smoothed;
-        });
-
-        for (const key of landmarkHistory.keys()) {
-          if (!activeKeys.has(key)) landmarkHistory.delete(key);
-        }
-
-        return smoothedHands;
-      }
+      let startupAnimation = 0;
+      const isInteractive = () => entered;
 
       function setLaunchState(text, mode = "idle") {
         launchState.textContent = text;
@@ -1319,15 +1314,16 @@
         mouseStroke: null,
         particles: [],
         hands: [],
-        palmStart: 0,
-        lastPalmToggle: 0,
-        dissolveStart: 0,
-        lastDissolve: 0,
+        primaryId: null,
+        primarySeenAt: -Infinity,
+        lastResultAt: -Infinity,
+        palmHold: {},
+        dissolveHold: {},
+        writing: null,
         hoverEl: null,
         hoverStart: 0,
         lastActivated: null,
         zoom: null,
-        smoothedPoint: null,
         presetGroups: [],
         nextPresetId: 1,
         draggingPreset: null,
@@ -1354,7 +1350,6 @@
 
         state.renderedScale = null;
         state.drawingDirty = true;
-        if (state.panelOpen) window.requestAnimationFrame(refreshSelectableRects);
       }
 
       function setCanvasSpace(ctx) {
@@ -1492,6 +1487,10 @@
 
       function setPanelOpen(open) {
         state.panelOpen = open;
+        toolButton.setAttribute("aria-expanded", String(open));
+        panel.inert = !open;
+        endGestureStroke();
+        state.zoom = null;
         panel.classList.toggle("open", open);
         panel.setAttribute("aria-hidden", String(!open));
         fingerCursor.classList.toggle("visible", open && Boolean(getPrimaryHand()));
@@ -1500,11 +1499,6 @@
         state.hoverStart = 0;
         state.lastActivated = null;
         clearHoverStyles();
-        if (open) {
-          window.requestAnimationFrame(refreshSelectableRects);
-        } else {
-          selectableRects = [];
-        }
       }
 
       function updateControlState() {
@@ -1737,14 +1731,6 @@
       }
 
       const selectableControls = Array.from(panel.querySelectorAll("[data-selectable]"));
-      let selectableRects = [];
-
-      function refreshSelectableRects() {
-        selectableRects = selectableControls.map((el) => ({
-          el,
-          rect: el.getBoundingClientRect()
-        }));
-      }
 
       function setupPanelMouseControls() {
         selectableControls.forEach((el) => {
@@ -1756,28 +1742,16 @@
       }
 
       function getSelectableAt(point) {
-        if (selectableRects.length !== selectableControls.length) {
-          refreshSelectableRects();
-        }
-
-        for (const item of selectableRects) {
-          const { el, rect } = item;
-          if (
-            point.x >= rect.left &&
-            point.x <= rect.right &&
-            point.y >= rect.top &&
-            point.y <= rect.bottom
-          ) {
-            return el;
-          }
-        }
-        return null;
+        const control = document.elementFromPoint(point.x, point.y)?.closest("[data-selectable]");
+        return control && panel.contains(control) ? control : null;
       }
 
       function updatePanelHover(hand, now) {
-        if (!state.panelOpen || !hand) {
+        if (!state.panelOpen || !hand?.indexOpen) {
           fingerCursor.classList.remove("visible");
           clearHoverStyles();
+          state.hoverEl = null;
+          state.lastActivated = null;
           return;
         }
 
@@ -1809,112 +1783,67 @@
         }
       }
 
-      function normalizedDistance(a, b) {
-        return Math.hypot(a.x - b.x, a.y - b.y);
-      }
-
-      function analyzeHand(landmarks, index) {
-        const screen = landmarks.map(landmarkToScreen);
-
-        const palm = Math.max(
-          normalizedDistance(landmarks[0], landmarks[9]),
-          normalizedDistance(landmarks[5], landmarks[17]),
-          0.001
-        );
-
-        const farFromWrist = (tip, pip, ratio = 1.08) =>
-          normalizedDistance(landmarks[tip], landmarks[0]) >
-          normalizedDistance(landmarks[pip], landmarks[0]) * ratio;
-
-        const aboveJoint = (tip, pip) => landmarks[tip].y < landmarks[pip].y + palm * 0.12;
-        const indexOpen = farFromWrist(8, 6, 1.05) && aboveJoint(8, 6);
-        const middleOpen = farFromWrist(12, 10, 1.05) && aboveJoint(12, 10);
-        const ringOpen = farFromWrist(16, 14, 1.04) && aboveJoint(16, 14);
-        const pinkyOpen = farFromWrist(20, 18, 1.04) && aboveJoint(20, 18);
-        const thumbIndexGap = normalizedDistance(landmarks[4], landmarks[8]);
-        const thumbOut = normalizedDistance(landmarks[4], landmarks[0]) > normalizedDistance(landmarks[3], landmarks[0]) * 1.03;
-        const thumbOpen = thumbOut && normalizedDistance(landmarks[4], landmarks[5]) > palm * 0.36;
-        const indexMiddleGap = normalizedDistance(landmarks[8], landmarks[12]);
-        const openPalm = thumbOpen && indexOpen && middleOpen && ringOpen && pinkyOpen;
-        const writeGesture = indexOpen && middleOpen && indexMiddleGap < palm * 0.33;
-        const dissolveGesture =
-          thumbOpen &&
-          indexOpen &&
-          thumbIndexGap > palm * 0.92 &&
-          !middleOpen &&
-          !ringOpen &&
-          !pinkyOpen;
-
-        const center = screen.reduce((sum, p) => ({ x: sum.x + p.x, y: sum.y + p.y }), { x: 0, y: 0 });
-
+      function analyzeHand(hand, aspect) {
+        const [indexOpen, middleOpen, ringOpen, pinkyOpen] = hand.open;
+        const indexMiddleGap = landmarkDistance(hand.raw[8], hand.raw[12], aspect) / hand.palm;
+        const thumbIndexGap = landmarkDistance(hand.raw[4], hand.raw[8], aspect) / hand.palm;
+        const writing = state.writing?.id === hand.id;
         return {
-          index,
-          landmarks,
-          screen,
-          palm,
-          center: { x: center.x / screen.length, y: center.y / screen.length },
+          ...hand,
+          screen: hand.landmarks.map(landmarkToScreen),
           indexOpen,
-          middleOpen,
-          ringOpen,
-          pinkyOpen,
-          thumbOpen,
-          openPalm,
-          thumbIndexGap,
-          indexMiddleGap,
-          writeGesture,
-          dissolveGesture
+          writeGesture: !hand.openPalm && indexOpen && middleOpen && indexMiddleGap < (writing ? 0.52 : 0.44),
+          released: hand.openPalm || indexMiddleGap > 0.56 || (!indexOpen && !middleOpen),
+          dissolveGesture: hand.thumb && indexOpen && !middleOpen && !ringOpen && !pinkyOpen &&
+            thumbIndexGap > (state.dissolveHold.id === hand.id ? 0.79 : 0.92)
         };
       }
 
-      function getPrimaryHand() {
-        if (!state.hands.length) return null;
-        return [...state.hands].sort((a, b) => b.palm - a.palm)[0];
+      function getPrimaryHand(now = performance.now()) {
+        const previous = state.hands.find((hand) => hand.id === state.primaryId);
+        if (previous) return previous;
+        if (now - state.primarySeenAt <= tracker.grace) return null;
+        return state.hands.reduce((largest, hand) => !largest || hand.palm > largest.palm ? hand : largest, null);
       }
 
-      function handlePalmToggle(hand, now) {
-        if (!hand || !hand.openPalm) {
-          state.palmStart = 0;
-          return;
+      function heldGesture(hold, hand, matches, now, duration) {
+        if (matches) {
+          if (hold.id !== hand.id || now - hold.last > tracker.grace) {
+            Object.assign(hold, { id: hand.id, started: now, fired: false });
+          }
+          hold.last = now;
+          if (!hold.fired && now - hold.started >= duration) {
+            hold.fired = true;
+            return true;
+          }
+        } else if (now - hold.last > (hand ? 100 : tracker.grace)) {
+          hold.id = null;
         }
-
-        if (!state.palmStart) {
-          state.palmStart = now;
-        }
-
-        if (now - state.palmStart > 620 && now - state.lastPalmToggle > 1300) {
-          setPanelOpen(!state.panelOpen);
-          state.lastPalmToggle = now;
-          state.palmStart = 0;
-        }
+        return false;
       }
 
       function handleZoom(now) {
-        if (state.panelOpen || state.hands.length < 2) {
+        if (state.panelOpen) {
           state.zoom = null;
           return false;
         }
-
         const usable = state.hands.filter((hand) => hand.indexOpen);
         if (usable.length < 2) {
-          state.zoom = null;
-          return false;
+          if (state.zoom && now - state.zoom.last > (state.hands.length < 2 ? tracker.grace : 90)) state.zoom = null;
+          return Boolean(state.zoom?.active);
         }
-
-        const a = usable[0].screen[8];
-        const b = usable[1].screen[8];
-        const currentDistance = Math.max(distance(a, b), 1);
-
-        if (!state.zoom) {
-          state.zoom = {
-            distance: currentDistance,
-            scale: state.scale,
-            startedAt: now
-          };
+        const [a, b] = usable;
+        const pair = a.id + ":" + b.id;
+        const currentDistance = Math.max(distance(a.screen[8], b.screen[8]), 1);
+        if (state.zoom?.pair !== pair || now - state.zoom.last > tracker.grace) {
+          state.zoom = { pair, distance: currentDistance, scale: state.scale, started: now, active: false };
         }
-
+        state.zoom.last = now;
+        if (now - state.zoom.started < 100) return false;
+        state.zoom.active = true;
         const nextScale = clamp(state.zoom.scale * (currentDistance / state.zoom.distance), 0.35, 3.5);
-        state.scale = lerp(state.scale, nextScale, 0.28);
-        scaleState.textContent = `${Math.round(state.scale * 100)}%`;
+        state.scale = lerp(state.scale, nextScale, 0.32);
+        scaleState.textContent = String(Math.round(state.scale * 100)) + "%";
         statusText.textContent = "双手食指缩放中";
         endGestureStroke();
         return true;
@@ -1952,7 +1881,7 @@
 
       function endGestureStroke() {
         state.gestureStroke = null;
-        state.smoothedPoint = null;
+        state.writing = null;
       }
 
       function endMouseStroke() {
@@ -1974,51 +1903,42 @@
         statusText.textContent = "笔迹已清除";
       }
 
-      function handleWriting(hand) {
-        if (!isInteractive()) {
+      function handleWriting(hand, now) {
+        const last = state.writing;
+        if (last && (now - last.seenAt > tracker.grace || (hand && (hand.id !== last.id || hand.released)))) {
           endGestureStroke();
+          if (hand?.released) statusText.textContent = "准备写字";
+        }
+        if (!hand || !hand.writeGesture) {
+          if (state.writing) state.writing.interrupted = true;
           return;
         }
 
-        if (!hand || state.panelOpen || state.hands.length > 1 || state.draggingPreset) {
-          endGestureStroke();
-          return;
+        const rawTip = midpoint(landmarkToScreen(hand.raw[8]), landmarkToScreen(hand.raw[12]));
+        const point = midpoint(hand.screen[8], hand.screen[12]);
+        if (state.writing?.interrupted) {
+          const palmWidth = distance(hand.screen[5], hand.screen[17]);
+          const palmHeight = distance(hand.screen[0], hand.screen[9]);
+          const maxJump = Math.max(20, Math.max(palmWidth, palmHeight) * 0.8);
+          if (distance(rawTip, state.writing.tip) > maxJump) endGestureStroke();
         }
-
-        if (!hand.writeGesture) {
-          endGestureStroke();
-          return;
-        }
-
-        const rawPoint = midpoint(hand.screen[8], hand.screen[12]);
-        if (!state.smoothedPoint) {
-          state.smoothedPoint = rawPoint;
-        } else {
-          state.smoothedPoint = {
-            x: lerp(state.smoothedPoint.x, rawPoint.x, GESTURE_SMOOTHING),
-            y: lerp(state.smoothedPoint.y, rawPoint.y, GESTURE_SMOOTHING)
-          };
-        }
-
-        const point = screenToWorld(state.smoothedPoint);
-        appendStrokePoint("gesture", point);
-
-        const currentMode = state.tool === "eraser" ? "erase" : "draw";
-        statusText.textContent = currentMode === "erase" ? "橡皮擦除中" : "写字中";
+        state.writing = { id: hand.id, seenAt: now, tip: rawTip, interrupted: false };
+        appendStrokePoint("gesture", screenToWorld(point));
+        statusText.textContent = state.tool === "eraser" ? "橡皮擦除中" : "写字中";
       }
 
       function setupMouseDrawing() {
         const pointerToWorld = (event) => screenToWorld({ x: event.clientX, y: event.clientY });
 
         window.addEventListener("pointerdown", (event) => {
-          if (!isInteractive()) {
+          if (!isInteractive()) return;
+
+          if (event.button !== 0 || !event.isPrimary || state.panelOpen ||
+              event.target.closest("a, button, .topbar, .panel")) {
             return;
           }
 
-          if (event.button !== 0 || state.panelOpen) {
-            return;
-          }
-
+          endGestureStroke();
           const point = pointerToWorld(event);
           const presetGroup = findPresetGroupAtPoint(point);
           if (presetGroup) {
@@ -2168,28 +2088,6 @@
         statusText.textContent = "字迹正在消散";
       }
 
-      function handleDissolve(hand, now) {
-        if (!hand || state.panelOpen || state.hands.length > 1) {
-          state.dissolveStart = 0;
-          return;
-        }
-
-        if (!hand.dissolveGesture) {
-          state.dissolveStart = 0;
-          return;
-        }
-
-        if (!state.dissolveStart) {
-          state.dissolveStart = now;
-        }
-
-        if (now - state.dissolveStart > 520 && now - state.lastDissolve > 1600) {
-          dissolveWriting();
-          state.lastDissolve = now;
-          state.dissolveStart = 0;
-        }
-      }
-
       function quantizedColorValue(value) {
         return clamp(Math.round(value / 32) * 32, 0, 255);
       }
@@ -2333,25 +2231,33 @@
       }
 
       function handleGestures(now) {
-        if (state.draggingPreset) {
-          endGestureStroke();
-          return;
+        const primary = getPrimaryHand(now);
+        if (primary) {
+          state.primaryId = primary.id;
+          state.primarySeenAt = now;
         }
+        if (state.draggingPreset || state.mouseDrawing) return;
 
-        const primary = getPrimaryHand();
-        handlePalmToggle(primary, now);
-        updatePanelHover(primary, now);
+        if (heldGesture(state.palmHold, primary, primary?.openPalm, now, 620)) setPanelOpen(!state.panelOpen);
+        if (primary || now - state.primarySeenAt > tracker.grace) updatePanelHover(primary, now);
+        if (state.panelOpen || handleZoom(now)) return;
+        const dissolving = state.hands.length === 1 && primary?.dissolveGesture;
+        if (heldGesture(state.dissolveHold, primary, dissolving, now, 520)) dissolveWriting();
+        handleWriting(primary, now);
+        if (!state.writing && !primary) statusText.textContent = "等待手势";
+      }
 
-        const isZooming = handleZoom(now);
-        if (!isZooming) {
-          handleDissolve(primary, now);
-          handleWriting(primary);
-        }
-
-        if (!primary && !state.panelOpen && !state.mouseDrawing && !state.draggingPreset) {
-          endGestureStroke();
-          statusText.textContent = "等待手势";
-        }
+      function resetTracking() {
+        tracker.reset();
+        state.hands = [];
+        state.primaryId = null;
+        state.primarySeenAt = -Infinity;
+        state.lastResultAt = -Infinity;
+        state.zoom = null;
+        state.palmHold = {};
+        state.dissolveHold = {};
+        endGestureStroke();
+        updatePanelHover(null, performance.now());
       }
 
       function renderLoop(now) {
@@ -2364,6 +2270,10 @@
 
         const dt = clamp(now - state.lastFrameTime, 8, 40);
         state.lastFrameTime = now;
+        if (now - state.lastResultAt > Math.max(360, tracker.grace + 80) && state.lastResultAt !== -Infinity) {
+          resetTracking();
+          setCameraState("寻找手", "warn");
+        }
         renderDrawing();
         renderParticles(dt, now);
         drawHandGuide();
@@ -2377,130 +2287,122 @@
         renderFrameId = requestAnimationFrame(renderLoop);
       }
 
-      function onResults(results) {
-        if (document.hidden) return;
-        state.hands = smoothDetectedHands(results).map((landmarks, index) => analyzeHand(landmarks, index));
-        const now = performance.now();
-        if (state.hands.length) {
-          cameraDot.className = "dot ready";
-          cameraState.textContent = `${state.hands.length}只手`;
-        } else {
-          cameraDot.className = "dot warn";
-          cameraState.textContent = "寻找手";
-        }
-        handleGestures(now);
+      function setCameraState(text, status) {
+        if (cameraState.textContent !== text) cameraState.textContent = text;
+        cameraDot.className = "dot " + status;
       }
 
-      function showError(message) {
-        errorText.textContent = message;
-        errorBox.hidden = false;
-        cameraDot.className = "dot busy";
-        cameraState.textContent = "不可用";
-        statusText.textContent = "启动失败";
-        setLaunchState("启动失败", "failed");
-        startupStatus.textContent = message;
-      }
-
-      function hideStartup() {
-        if (!startupLayer || !startupCard) return;
+      function enterExperience() {
+        if (entered) return;
+        entered = true;
         startupLayer.style.pointerEvents = "none";
         startupCard.classList.add("hidden");
-        window.setTimeout(() => {
-          startupLayer.style.display = "none";
-        }, 380);
+        startupAnimation = setTimeout(() => { startupLayer.style.display = "none"; }, 380);
+        toolButton.hidden = false;
+        ensureRenderLoop();
       }
 
-      function releaseExperience() {
-        appStarted = false;
-        appStarting = false;
-        activeCamera?.stop();
-        activeCamera = null;
-        const handsToClose = activeHandsProcessor;
-        activeHandsProcessor = null;
-        if (handsToClose?.close) {
-          Promise.resolve(handsToClose.close()).catch(() => {});
+      function usePointer() {
+        stopCamera();
+        enterExperience();
+        errorBox.hidden = true;
+        setLaunchState("鼠标 / 触屏", "ready");
+        setCameraState("相机未启用", "warn");
+        cameraButton.hidden = false;
+      }
+
+      function stopCamera() {
+        camera?.stop();
+        camera = null;
+        resetTracking();
+        cameraButton.disabled = false;
+        startButton.disabled = false;
+      }
+
+      function showCameraError(error) {
+        stopCamera();
+        const message = cameraError(error);
+        setCameraState("相机不可用", "busy");
+        setLaunchState(entered ? "鼠标 / 触屏" : "请重试", entered ? "ready" : "failed");
+        if (entered) {
+          cameraButton.hidden = false;
+          errorText.textContent = message;
+          errorBox.hidden = false;
+        } else {
+          startupStatus.textContent = message;
         }
-        renderLoopStarted = false;
-        cancelAnimationFrame(renderFrameId);
-        renderFrameId = 0;
-        landmarkHistory.clear();
-        state.hands = [];
       }
 
       async function start() {
-        if (appStarted || appStarting) return;
-        appStarting = true;
+        if (camera) return;
         startButton.disabled = true;
+        cameraButton.disabled = true;
         setLaunchState("启动中");
-        startupStatus.textContent = "正在加载手势识别组件并请求相机权限...";
+        setCameraState("启动中", "warn");
+        startupStatus.textContent = "正在请求相机权限并加载手势识别…";
         errorBox.hidden = true;
-        resizeCanvases();
-        updateControlState();
 
-        if (!window.Hands || !window.Camera) {
-          showError("脚本没有加载成功。请确认浏览器可以访问 jsDelivr CDN，然后重新打开这个 HTML 文件。");
-          startButton.disabled = false;
-          appStarting = false;
-          return;
-        }
-
-        const hands = new Hands({
-          locateFile: (file) => `https://cdn.jsdelivr.net/npm/@mediapipe/hands/${file}`
-        });
-        activeHandsProcessor = hands;
-        ensureRenderLoop();
-
-        hands.setOptions({
-          maxNumHands: 2,
-          modelComplexity: 0,
-          minDetectionConfidence: 0.6,
-          minTrackingConfidence: 0.72
-        });
-        hands.onResults(onResults);
-
+        let ready = false;
+        const session = new HandCamera(videoElement, (results, now) => {
+          if (!ready) {
+            ready = true;
+            enterExperience();
+            cameraButton.hidden = true;
+            setLaunchState("手势已启用", "ready");
+          }
+          const aspect = videoElement.videoWidth / videoElement.videoHeight || 1;
+          state.hands = tracker.update(results, now, aspect).map((hand) => analyzeHand(hand, aspect));
+          state.lastResultAt = now;
+          if (state.hands.length) setCameraState(state.hands.length + " 只手", "ready");
+          else if (now - state.primarySeenAt > tracker.grace) setCameraState("寻找手", "warn");
+          handleGestures(now);
+        }, showCameraError);
+        camera = session;
         try {
-          let processingFrame = false;
-          const camera = new Camera(videoElement, {
-            onFrame: async () => {
-              if (document.hidden || processingFrame) return;
-              processingFrame = true;
-              try {
-                await hands.send({ image: videoElement });
-              } finally {
-                processingFrame = false;
-              }
-            },
-            width: 640,
-            height: 480
-          });
-          activeCamera = camera;
-          await camera.start();
-          appStarted = true;
-          appStarting = false;
-          clearWriting();
-          cameraDot.className = "dot ready";
-          cameraState.textContent = "已启动";
-          statusText.textContent = "等待手势";
-          setLaunchState("摄像头已启动", "ready");
-          startupStatus.textContent = "启动成功。请把手放进画面里开始写字。";
-          hideStartup();
+          await session.start();
         } catch (error) {
-          showError(`浏览器拒绝或无法访问摄像头：${error.message || error}`);
-          startButton.disabled = false;
-          releaseExperience();
+          if (camera === session) showCameraError(error);
         }
       }
 
       document.addEventListener("visibilitychange", () => {
-        if (!appStarted) return;
+        resetTracking();
         if (document.hidden) {
-          videoElement.pause();
-        } else {
-          state.lastFrameTime = performance.now();
-          videoElement.play().catch(() => {});
+          cancelAnimationFrame(renderFrameId);
+          renderLoopStarted = false;
+          state.mouseDrawing = false;
+          state.mousePointerId = null;
+          state.draggingPreset = null;
+          endMouseStroke();
+        } else if (entered) {
+          ensureRenderLoop();
+        }
+        const session = camera;
+        session?.setPaused(document.hidden).catch((error) => {
+          if (camera === session) showCameraError(error);
+        });
+      });
+      window.addEventListener("pagehide", () => {
+        stopCamera();
+        cancelAnimationFrame(renderFrameId);
+        renderLoopStarted = false;
+        if (entered) {
+          state.mouseDrawing = false;
+          state.mousePointerId = null;
+          state.draggingPreset = null;
+          endMouseStroke();
+          usePointer();
+        }
+        else {
+          clearTimeout(startupAnimation);
+          setLaunchState("等待启动");
+          setCameraState("相机未启用", "warn");
+          startupStatus.textContent = "点击按钮重新启动摄像头。";
         }
       });
-      window.addEventListener("pagehide", releaseExperience, { once: true });
+      window.addEventListener("pageshow", () => {
+        if (entered) ensureRenderLoop();
+      });
       window.addEventListener("resize", resizeCanvases);
       window.addEventListener("keydown", (event) => {
         if (event.key.toLowerCase() === "c") {
@@ -2516,6 +2418,9 @@
       resizeCanvases();
       updateControlState();
       startButton.addEventListener("click", start);
+      cameraButton.addEventListener("click", start);
+      pointerButton.addEventListener("click", usePointer);
+      toolButton.addEventListener("click", () => setPanelOpen(!state.panelOpen));
     })();
   </script>
 </body>

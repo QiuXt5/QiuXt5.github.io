@@ -3,52 +3,6 @@
     margin-top: 100px;
     padding: 20px;
 }
-#archives .categories-tags {
-    margin: auto;
-    margin-bottom: 50px;
-    max-width: 900px;
-    text-align: center;
-    width: 100%;
-}
-#archives .categories-tags span {
-    display: inline-block;
-    margin: 10px;
-}
-#archives .categories-tags span .icon {
-    color: #fff;
-    margin-left: 0;
-    margin-right: 10px;
-}
-#archives .categories-tags span a {
-    border: #ffffff80 1px solid;
-    border-radius: 10px;
-    color: #fff;
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    justify-content: center;
-    min-width: 104px;
-    padding: 10px 15px;
-    transition: background 0.25s, border 0.25s, color 0.25s, box-shadow 0.25s, transform 0.25s;
-    will-change: transform, box-shadow;
-    box-shadow: 0 10px 24px rgba(140, 172, 220, 0.14);
-}
-#archives .categories-tags span a:hover {
-    background: #fff !important;
-    border: #a5c2f5 1px solid;
-    color: #5c6b72;
-    box-shadow: 0 16px 30px rgba(122, 157, 205, 0.22);
-    transform: translateY(-5px) scale(1.03);
-}
-#archives .categories-tags span a .icon {
-    transition: transform 0.25s ease, color 0.25s ease;
-}
-#archives .categories-tags span a:hover .icon {
-    transform: translateY(-1px) scale(1.08);
-}
-#archives .categories-tags span a:active {
-    transform: translateY(-2px) scale(0.99);
-}
 #archives .category,
 #archives .tags .tag,
 .article .info .category,
@@ -439,7 +393,6 @@
 #archives a,
 #archives .tag-icon,
 #archives .item-time,
-#archives .categories-tags span a:hover .icon,
 .article .info a {
     color: #5c6b72;
 }
@@ -1077,7 +1030,8 @@ body::-webkit-scrollbar-track {
     border: 0;
     border-radius: 0;
     box-shadow: none;
-    max-height: 48px;
+    font-size: 13px;
+    max-height: 3.3em;
     max-width: 100%;
     opacity: 0.08;
     overflow: hidden;
@@ -1092,6 +1046,7 @@ body::-webkit-scrollbar-track {
     font-size: 13px;
     line-height: 1.65;
     margin: 0;
+    overflow-wrap: anywhere;
     white-space: normal;
 }
 .article .content a.link-card:hover .link-card-avatar-shell {
@@ -1104,15 +1059,22 @@ body::-webkit-scrollbar-track {
         )
         scale(1.04);
 }
-.article .content a.link-card:hover .link-card-body h3 {
+.article .content a.link-card:is(:hover, :focus-visible) .link-card-body h3 {
     color: #1c5fb8;
 }
-.article .content a.link-card:hover .link-card-details {
+.article .content a.link-card:is(:hover, :focus-visible) .link-card-details {
     opacity: 1;
     transform: translateY(0);
 }
-.article .content a.link-card:hover .link-card-details p {
+.article .content a.link-card:is(:hover, :focus-visible) .link-card-details p {
     color: #465a72;
+}
+@media (pointer: coarse), (prefers-reduced-motion: reduce) {
+    .article .content .link-card-details {
+        max-height: none;
+        opacity: 1;
+        transform: none;
+    }
 }
 @media (prefers-reduced-motion: reduce) {
     .article .content a.link-card {
@@ -1699,60 +1661,102 @@ body {
     transition: background-color 0.35s ease, color 0.35s ease;
 }
 
-/* Capture the switch separately so the shrinking dark page never covers it. */
+/* The mask follows the switch from daylight (0) to night (1). */
+@property --theme-night {
+    syntax: "<number>";
+    inherits: false;
+    initial-value: 0;
+}
+
+:root.theme-revealing {
+    --theme-duration: 840ms;
+    --theme-ease: cubic-bezier(.32, .14, .42, 1);
+}
+
 :root.theme-revealing,
 :root.theme-revealing * {
     transition: none !important;
 }
 
-:root.theme-revealing .theme-toggle-track {
-    view-transition-name: theme-track;
-}
-
-:root.theme-revealing .theme-toggle-thumb {
-    view-transition-name: theme-thumb;
-}
+:root.theme-revealing #menu { view-transition-name: theme-menu; }
+:root.theme-revealing #menu-curtain { view-transition-name: theme-curtain; }
+:root.theme-revealing #rightside { view-transition-name: theme-tools; }
+:root.theme-revealing .theme-toggle-track { view-transition-name: theme-track; }
+:root.theme-revealing .theme-toggle-thumb { view-transition-name: theme-thumb; }
+:root.theme-revealing #home-info { view-transition-name: theme-world; }
+:root.theme-revealing #home-head > .pixel-shore { view-transition-name: theme-shore; }
+:root.theme-revealing #footer > .pixel-shore { view-transition-name: theme-footer; }
+:root.theme-revealing .world-scroll { view-transition-name: theme-arrow; }
 
 :root.theme-revealing::view-transition {
     pointer-events: none;
 }
 
+/* Only show the live planet and shores so moving sprites never freeze or double. */
+:root.theme-revealing::view-transition-old(theme-world),
+:root.theme-revealing::view-transition-old(theme-shore),
+:root.theme-revealing::view-transition-old(theme-footer) {
+    display: none;
+}
+
+:root.theme-revealing::view-transition-new(theme-world),
+:root.theme-revealing::view-transition-new(theme-shore),
+:root.theme-revealing::view-transition-new(theme-footer),
 :root.theme-revealing::view-transition-old(root),
 :root.theme-revealing::view-transition-new(root) {
     animation: none;
     mix-blend-mode: normal;
 }
 
-/* The browser interpolates the thumb's two captured positions. */
-:root.theme-revealing::view-transition-group(theme-track),
-:root.theme-revealing::view-transition-group(theme-thumb),
-:root.theme-revealing[data-theme="dark"]::view-transition-new(root),
-:root.theme-revealing[data-theme="light"]::view-transition-old(root) {
-    animation-duration: 820ms;
-    animation-timing-function: cubic-bezier(0.42, 0, 0.19, 1);
+/* Keep the browser's position interpolation and share the easing in both directions. */
+:root.theme-revealing::view-transition-group(*) {
+    animation-duration: var(--theme-duration);
+    animation-timing-function: var(--theme-ease);
     animation-fill-mode: both;
 }
 
-/* Keep the dark snapshot above the light one in both directions. */
+:root.theme-revealing::view-transition-old(theme-thumb) {
+    animation: theme-icon-set var(--theme-duration) var(--theme-ease) both;
+}
+:root.theme-revealing::view-transition-new(theme-thumb) {
+    animation: theme-icon-rise var(--theme-duration) var(--theme-ease) both;
+}
+@keyframes theme-icon-set {
+    0%, 14% { opacity: 1; transform: none; }
+    52%, 100% { opacity: 0; transform: translateY(4px) rotate(38deg) scale(.68); }
+}
+@keyframes theme-icon-rise {
+    0%, 10% { opacity: 0; transform: translateY(4px) rotate(-38deg) scale(.68); }
+    58% { opacity: 1; transform: translateY(-1px) rotate(-5deg) scale(1.03); }
+    100% { opacity: 1; transform: none; }
+}
+
+/* The dark snapshot always sits above daylight. Feather the moving edge only. */
 :root.theme-revealing[data-theme="dark"]::view-transition-new(root),
 :root.theme-revealing[data-theme="light"]::view-transition-old(root) {
     z-index: 1;
-    animation-name: theme-reveal;
+    --center-x: calc(var(--theme-x) + var(--theme-travel) * var(--theme-night));
+    --feather: clamp(64px, 11vmax, 210px);
+    --edge: calc((var(--theme-reach) + var(--feather)) * var(--theme-night));
+    mask-image: radial-gradient(circle at var(--center-x) var(--theme-y),
+        black calc(var(--edge) - var(--feather)),
+        rgb(0 0 0 / .86) calc(var(--edge) - var(--feather) * .72),
+        rgb(0 0 0 / .14) calc(var(--edge) - var(--feather) * .28),
+        transparent var(--edge));
+    animation: theme-reveal var(--theme-duration) var(--theme-ease) both;
 }
 
 :root.theme-revealing[data-theme="light"]::view-transition-old(root) {
-    animation-direction: reverse;
-}
-
-/* Mirror the easing for the return trip without swapping the thumb endpoints. */
-:root.theme-revealing[data-theme="light"]::view-transition-group(theme-track),
-:root.theme-revealing[data-theme="light"]::view-transition-group(theme-thumb) {
-    animation-timing-function: cubic-bezier(0.81, 0, 0.58, 1);
+    animation-name: theme-retract;
 }
 
 @keyframes theme-reveal {
-    from { clip-path: circle(0 at var(--theme-origin)); }
-    to { clip-path: circle(var(--theme-reach) at var(--theme-origin)); }
+    from { --theme-night: 0; }
+    to { --theme-night: 1; }
+}
+@keyframes theme-retract {
+    from { --theme-night: 1; }
+    to { --theme-night: 0; }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1788,7 +1792,6 @@ a,
 #archives a,
 #archives .tag-icon,
 #archives .item-time,
-#archives .categories-tags span a:hover .icon,
 .article .info a,
 .article .info .date,
 .copycode,

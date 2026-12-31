@@ -1,0 +1,382 @@
+/* Pixel article panels */
+#home-posts .post,
+#home-card #card-style {
+    --cut: polygon(
+        12px 0, calc(100% - 12px) 0,
+        calc(100% - 12px) 4px, calc(100% - 4px) 4px,
+        calc(100% - 4px) 12px, 100% 12px,
+        100% calc(100% - 12px),
+        calc(100% - 4px) calc(100% - 12px),
+        calc(100% - 4px) calc(100% - 4px),
+        calc(100% - 12px) calc(100% - 4px),
+        calc(100% - 12px) 100%, 12px 100%,
+        12px calc(100% - 4px), 4px calc(100% - 4px),
+        4px calc(100% - 12px), 0 calc(100% - 12px),
+        0 12px, 4px 12px, 4px 4px, 12px 4px
+    );
+    position: relative;
+    isolation: isolate;
+    background: transparent;
+    border-radius: 0;
+    box-shadow: none;
+}
+
+#home-posts .post:hover,
+#home-card #card-style:hover {
+    transform: none;
+    box-shadow: none;
+}
+
+#home-posts .post::before,
+#home-posts .post::after,
+#home-card #card-style::before,
+#home-card #card-style::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    clip-path: var(--cut);
+}
+
+#home-posts .post::before,
+#home-card #card-style::before {
+    inset: 0 0 -4px;
+    z-index: -2;
+    background: var(--panel-edge);
+    box-shadow: inset 0 -4px var(--panel-base);
+    transition: background-color .28s ease;
+}
+
+#home-posts .post::after,
+#home-card #card-style::after {
+    inset: 2px;
+    z-index: -1;
+    background: var(--theme-bg-elevated);
+}
+
+#home-posts .post:hover::before,
+#home-card #card-style:hover::before {
+    background: #8394d7;
+}
+
+[data-theme="dark"] #home-posts .post:hover::before,
+[data-theme="dark"] #home-card #card-style:hover::before {
+    background: #78cced;
+}
+
+#home-posts .post {
+    margin-bottom: 38px;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    column-gap: 16px;
+    align-items: center;
+}
+
+#home-posts .post > a:first-of-type,
+#home-posts .post > .category-and-date,
+#home-posts .post > .description {
+    grid-column: 1 / -1;
+    min-width: 0;
+}
+
+#home-posts .post-title {
+    padding-right: 102px;
+}
+
+#home-posts .post .post-tags {
+    padding-right: 0;
+    grid-column: 1;
+    min-width: 0;
+}
+
+/* Fixed-position reading action */
+#home-posts .post .go-post,
+#home-posts .post .go-post:hover,
+#home-posts .post .go-post:active {
+    position: relative;
+    inset: auto;
+    grid-column: 2;
+    justify-self: end;
+    display: inline-flex;
+    align-items: center;
+    width: fit-content;
+    margin: 0;
+    transform: none;
+    opacity: 1;
+    white-space: nowrap;
+    touch-action: manipulation;
+    transition:
+        background-color .22s ease,
+        box-shadow .18s ease,
+        padding .12s ease;
+}
+
+#home-posts .post .go-post {
+    background: #ffda92;
+    padding: 8px 15px 10px;
+    box-shadow:
+        inset 0 2px #fff0be,
+        inset 0 -3px #dc965a,
+        0 3px #34345b;
+}
+
+#home-posts .post .go-post:hover {
+    background: #ffe7a9;
+    box-shadow:
+        inset 0 2px #fff7d8,
+        inset 0 -3px #ebb168,
+        0 3px #34345b,
+        0 0 16px #ffcc7550;
+}
+
+#home-posts .post .go-post:active {
+    background: #ffc775;
+    padding: 10px 15px 8px;
+    box-shadow:
+        inset 0 2px #c98c51,
+        inset 0 -1px #ffdf92,
+        0 1px #34345b;
+}
+
+#home-posts .post .go-post:focus-visible {
+    outline: 3px solid var(--theme-link);
+    outline-offset: 4px;
+}
+
+#home-posts .post .go-post::after {
+    transition: translate .25s ease;
+}
+
+#home-posts .post .go-post:hover::after {
+    translate: 3px 0;
+}
+
+@keyframes reading-arrow {
+    0%, 20%, 100% { transform: translateX(0); }
+    50%, 65% { transform: translateX(3px); }
+}
+
+.read-spark {
+    pointer-events: none;
+    position: absolute;
+    width: 4px;
+    height: 4px;
+    left: 50%;
+    top: 50%;
+    z-index: 4;
+}
+
+/* Perimeter particles */
+.post-edge {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    opacity: 0;
+    transition: opacity .32s ease;
+    z-index: 3;
+}
+
+#home-posts .post:is(:hover, :focus-within) .post-edge {
+    opacity: 1;
+}
+
+@supports (offset-path: inset(1px round 10px)) {
+    .post-edge::before,
+    .post-edge::after {
+        content: "";
+        width: 5px;
+        height: 5px;
+        background: #fff9d9;
+        position: absolute;
+        left: 0;
+        top: 0;
+        offset-path: inset(1px round 10px);
+        offset-anchor: center;
+        offset-rotate: auto;
+        box-shadow:
+            -6px 0 #ffce80,
+            -12px 0 0 -1px #ffba70,
+            -18px 0 0 -1px #ffba7088,
+            0 0 8px #ffcf86;
+        animation: edge-travel 5s linear infinite;
+        animation-play-state: paused;
+    }
+
+    .post-edge::after {
+        animation-delay: -2.5s;
+        background: #efffff;
+        box-shadow:
+            -6px 0 #81eaff,
+            -12px 0 0 -1px #74ccff,
+            -18px 0 0 -1px #8bdfff88,
+            0 0 8px #87eaff;
+    }
+
+    .post:is(:hover, :focus-within) .post-edge::before,
+    .post:is(:hover, :focus-within) .post-edge::after {
+        animation-play-state: running;
+    }
+}
+
+@keyframes edge-travel {
+    from { offset-distance: 0%; }
+    to { offset-distance: 100%; }
+}
+
+/* Category artwork */
+.post-art {
+    width: 90px;
+    height: auto;
+    position: absolute;
+    top: 19px;
+    right: 28px;
+    pointer-events: none;
+    image-rendering: pixelated;
+    opacity: .34;
+    transition: opacity .35s ease, transform .4s ease;
+}
+
+.post:hover .post-art {
+    opacity: .72;
+    transform: translateY(-3px);
+}
+
+#home-posts .post .post-tags a:hover {
+    transform: translateY(-3px);
+    filter: saturate(1.3);
+}
+
+/* Profile scenery */
+#home-card #card-div.has-sky::before {
+    content: none;
+}
+
+.profile-sky {
+    display: block;
+    position: absolute;
+    width: calc(100% - 4px);
+    height: 124px;
+    top: 2px;
+    left: 2px;
+    image-rendering: pixelated;
+    pointer-events: none;
+    clip-path: var(--cut);
+}
+
+#home-card #card-div .avatar img {
+    transition: transform .42s cubic-bezier(.2,.8,.3,1);
+}
+
+#home-card #card-div .avatar:hover img {
+    transform: scale(1.045) rotate(-5deg);
+}
+
+#home-card #card-div .icon-links a {
+    display: inline-block;
+    transition: transform .25s ease, background-color .25s ease;
+}
+
+#home-card #card-div .icon-links a:hover {
+    transform: translateY(-4px);
+}
+
+/* Sparrow between articles */
+.post-sparrow {
+    position: absolute;
+    top: -27px;
+    right: 17%;
+    width: 32px;
+    height: 24px;
+    pointer-events: none;
+    z-index: 2;
+}
+
+.post-sparrow canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    image-rendering: pixelated;
+}
+
+.sparrow-eyelid {
+    opacity: 0;
+}
+
+@keyframes sparrow-visit {
+    0%, 5% {
+        opacity: 0;
+        transform: translate(-32px, -9px);
+    }
+    10%, 18% {
+        opacity: 1;
+        transform: translate(-20px, 0);
+    }
+    20% { transform: translate(-12px, -7px); }
+    23%, 30% { transform: translate(-4px, 0); }
+    32% { transform: translate(4px, -6px); }
+    35%, 44% {
+        opacity: 1;
+        transform: translate(12px, 0);
+    }
+    50%, 100% {
+        opacity: 0;
+        transform: translate(42px, -16px);
+    }
+}
+
+@keyframes sparrow-blink {
+    0%, 90%, 100% { opacity: 0; }
+    91%, 94% { opacity: 1; }
+    95% { opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+    #home-posts .post .go-post::after {
+        animation: reading-arrow 1.8s ease-in-out infinite;
+    }
+
+    .post-sparrow {
+        animation: sparrow-visit 15s steps(6) infinite;
+    }
+
+    .sparrow-eyelid {
+        animation: sparrow-blink 2.8s steps(1, end) infinite;
+    }
+}
+
+@media (max-width: 560px) {
+    #home-posts .post .post-tags {
+        grid-column: 1 / -1;
+    }
+
+    #home-posts .post .go-post,
+    #home-posts .post .go-post:hover {
+        grid-column: 1 / -1;
+        margin-top: 14px;
+    }
+
+    #home-posts .post-title {
+        padding-right: 54px;
+    }
+
+    .post-art {
+        width: 54px;
+        top: 22px;
+        right: 15px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .post-edge, .post-sparrow {
+        display: none;
+    }
+
+    #home-posts .post .go-post,
+    #home-posts .post .go-post::after,
+    #home-card #card-div .avatar img,
+    .post-art,
+    .sparrow-eyelid {
+        transition: none;
+        animation: none;
+    }
+}

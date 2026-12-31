@@ -45,9 +45,16 @@
 
 <script defer src="/js/lib/home.js"></script>
 
-<link rel="stylesheet" href="/css/main.css?v=20261228-sync" />
+<link rel="stylesheet" href="/css/main.css?v=20261231-menu" />
+<link rel="stylesheet" href="/css/qiuxt5-pixel.css?v=7" />
 
-<link rel="stylesheet" href="/css/qiuxt5-home-world.css?v=1" />
+
+<link rel="stylesheet" href="/css/qiuxt5-home-world.css?v=16" />
+
+
+
+<link rel="stylesheet" href="/css/qiuxt5-post-cards.css?v=2" />
+<script defer src="/js/qiuxt5-post-cards.js?v=2"></script>
 
 
 <meta name="generator" content="Hexo 8.1.2"></head>
@@ -93,7 +100,7 @@
                 <div id="loading-circle">
                     <h2>LOADING</h2>
                     <p>如果加载较慢，请稍后刷新页面。</p>
-                    <img src="/images/loading.gif" />
+                    <img src="/images/orbit-logo.png" alt="" />
                 </div>
             </div>
         </transition>
@@ -103,39 +110,39 @@
             <span>QiuXt5 Blog</span>
         </a>
         
-        <a href="/">
+        <a href="/" aria-current="page">
             <i class="fa-solid fa-house fa-fw"></i>
-            <span>&ensp;首页</span>
+            <span>首页</span>
         </a>
         
-        <a href="/about">
+        <a href="/about" >
             <i class="fa-solid fa-id-card fa-fw"></i>
-            <span>&ensp;碎碎念</span>
+            <span>碎碎念</span>
         </a>
         
-        <a href="/categories">
+        <a href="/categories" >
             <i class="fa-solid fa-box-archive fa-fw"></i>
-            <span>&ensp;归档</span>
+            <span>归档</span>
         </a>
         
-        <a href="/comment">
+        <a href="/comment" >
             <i class="fa-solid fa-comment fa-fw"></i>
-            <span>&ensp;留言板</span>
+            <span>留言板</span>
         </a>
         
-        <a href="/tags">
+        <a href="/tags" >
             <i class="fa-solid fa-tags fa-fw"></i>
-            <span>&ensp;标签</span>
+            <span>标签</span>
         </a>
         
-        <a href="/links">
+        <a href="/links" >
             <i class="fa-solid fa-link fa-fw"></i>
-            <span>&ensp;友情链接</span>
+            <span>友情链接</span>
         </a>
         
-        <a href="/game/">
+        <a href="/game/" >
             <i class="fa-solid fa-face-laugh-squint fa-fw"></i>
-            <span>&ensp;game！</span>
+            <span>game！</span>
         </a>
         
         <button
@@ -156,10 +163,10 @@
         </button>
     </nav>
     <nav id="mobile-menu">
-        <div class="title" @click="showMenuItems = !showMenuItems">
+        <button class="title" type="button" :aria-expanded="showMenuItems" @click="showMenuItems = !showMenuItems">
             <i class="fa-solid fa-bars fa-fw"></i>
             <span>&emsp;QiuXt5 Blog</span>
-        </div>
+        </button>
         <button
             id="theme-toggle-mobile"
             class="theme-toggle theme-toggle-mobile"
@@ -179,7 +186,7 @@
         <transition name="slide">
             <div class="items" v-show="showMenuItems">
                 
-                <a href="/">
+                <a href="/" aria-current="page">
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-house fa-fw"></i>
@@ -188,7 +195,7 @@
                     </div>
                 </a>
                 
-                <a href="/about">
+                <a href="/about" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-id-card fa-fw"></i>
@@ -197,7 +204,7 @@
                     </div>
                 </a>
                 
-                <a href="/categories">
+                <a href="/categories" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-box-archive fa-fw"></i>
@@ -206,7 +213,7 @@
                     </div>
                 </a>
                 
-                <a href="/comment">
+                <a href="/comment" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-comment fa-fw"></i>
@@ -215,7 +222,7 @@
                     </div>
                 </a>
                 
-                <a href="/tags">
+                <a href="/tags" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-tags fa-fw"></i>
@@ -224,7 +231,7 @@
                     </div>
                 </a>
                 
-                <a href="/links">
+                <a href="/links" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-link fa-fw"></i>
@@ -233,7 +240,7 @@
                     </div>
                 </a>
                 
-                <a href="/game/">
+                <a href="/game/" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-face-laugh-squint fa-fw"></i>
@@ -256,7 +263,7 @@
     <div
         id="home-background"
         ref="homeBackground"
-        data-images="/images/custom-particlex-background.png"
+        data-images="/images/qiuxt5-pixel-reach.png"
     ></div>
     <div
         id="home-info"
@@ -271,7 +278,7 @@
                 <div
                     id="home-site-subtitle"
                     v-once
-                    data-typed-config="%7B%22enable%22%3Atrue%2C%22effect%22%3Atrue%2C%22typedAsset%22%3A%22https%3A%2F%2Fcdn.jsdelivr.net%2Fnpm%2Ftyped.js%402.1.0%2Fdist%2Ftyped.umd.min.js%22%2C%22typedOption%22%3A%7B%7D%2C%22subtitles%22%3A%5B%22%E6%AD%BB%E4%BA%A1%E4%BC%9A%E6%AF%81%E4%BA%86%E4%BD%A0%E7%9A%84%E4%B8%80%E5%A4%A9%20%E4%BD%86%E6%98%AF%E7%84%A6%E8%99%91%E4%BC%9A%E6%AF%81%E4%BA%86%E4%BD%A0%E7%9A%84%E6%AF%8F%E4%B8%80%E5%A4%A9%22%2C%22%E7%94%9F%E6%B4%BB%E4%B8%AD%E6%9C%80%E9%87%8D%E8%A6%81%E7%9A%84%E4%BA%8B%E6%83%85%E6%98%AF%E6%89%BE%E5%87%BA%E7%9C%9F%E6%AD%A3%E7%9A%84%E8%87%AA%E5%B7%B1%22%2C%22%E4%BD%A0%E5%8F%88%E5%9C%A8%E6%8A%B1%E6%80%A8%E4%BB%80%E4%B9%88%E5%91%A2%22%2C%22%E6%88%91%E7%9A%84%E5%B0%BF%E6%98%AF%E9%AA%9A%E7%9A%84%20%E4%BD%86%E6%88%91%E7%9A%84%E7%88%B1%E4%B8%8D%E6%98%AF%22%2C%22%E5%8A%A0%E6%B2%B9%20%E5%A5%BD%E5%A5%BD%E5%AD%A6%E4%B9%A0%20%E4%BD%A0%E7%9A%84%E8%B7%AF%E6%89%8D%E5%88%9A%E5%88%9A%E5%BC%80%E5%A7%8B%E5%91%A2%22%5D%7D"
+                    data-typed-config="%7B%22enable%22%3Atrue%2C%22effect%22%3Atrue%2C%22typedAsset%22%3A%22https%3A%2F%2Fcdn.jsdelivr.net%2Fnpm%2Ftyped.js%402.1.0%2Fdist%2Ftyped.umd.min.js%22%2C%22typedOption%22%3A%7B%7D%2C%22subtitles%22%3A%5B%22%E6%AD%BB%E4%BA%A1%E4%BC%9A%E6%AF%81%E4%BA%86%E4%BD%A0%E7%9A%84%E4%B8%80%E5%A4%A9%20%E4%BD%86%E6%98%AF%E7%84%A6%E8%99%91%E4%BC%9A%E6%AF%81%E4%BA%86%E4%BD%A0%E7%9A%84%E6%AF%8F%E4%B8%80%E5%A4%A9%22%2C%22%E7%94%9F%E6%B4%BB%E4%B8%AD%E6%9C%80%E9%87%8D%E8%A6%81%E7%9A%84%E4%BA%8B%E6%83%85%E6%98%AF%E6%89%BE%E5%87%BA%E7%9C%9F%E6%AD%A3%E7%9A%84%E8%87%AA%E5%B7%B1%22%2C%22%E4%BD%A0%E5%8F%88%E5%9C%A8%E6%8A%B1%E6%80%A8%E4%BB%80%E4%B9%88%E5%91%A2%22%2C%22%E4%B8%80%E5%91%B3%E5%9C%B0%E6%A8%A1%E4%BB%BF%E5%BC%BA%E8%80%85%E7%9A%84%E5%89%91%E6%9C%AF%E7%BB%88%E7%A9%B6%E9%9A%BE%E6%88%90%E5%A4%A7%E5%99%A8%E3%80%82%22%2C%22%E5%8A%A0%E6%B2%B9%20%E5%A5%BD%E5%A5%BD%E5%AD%A6%E4%B9%A0%20%E4%BD%A0%E7%9A%84%E8%B7%AF%E6%89%8D%E5%88%9A%E5%88%9A%E5%BC%80%E5%A7%8B%E5%91%A2%22%2C%22%E6%88%91%E7%9A%84%E5%B0%BF%E6%98%AF%E9%AA%9A%E7%9A%84%20%E4%BD%86%E6%88%91%E7%9A%84%E7%88%B1%E4%B8%8D%E6%98%AF%22%5D%7D"
                 >
                     <span id="subtitle">死亡会毁了你的一天 但是焦虑会毁了你的每一天</span>
                 </div>
@@ -280,6 +287,8 @@
         </span>
         <canvas id="home-orbit-canvas-front"></canvas>
     </div>
+    <canvas class="pixel-shore" width="640" height="60" aria-hidden="true"></canvas>
+    <button class="world-scroll" type="button" aria-label="查看文章列表" @click="homeClick"></button>
 </div>
 <div
     id="home-posts-wrap"
@@ -333,19 +342,7 @@
         </span>
         
         <span class="tag">
-            <a href="/tags/%E6%A0%88/" data-tag-name="栈" data-tag-color-role="text">栈</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/shellcode/" data-tag-name="shellcode" data-tag-color-role="text">shellcode</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/srop/" data-tag-name="srop" data-tag-color-role="text">srop</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/orw/" data-tag-name="orw" data-tag-color-role="text">orw</a>
+            <a href="/tags/SROP/" data-tag-name="SROP" data-tag-color-role="text">SROP</a>
         </span>
         
     </div>
@@ -396,11 +393,7 @@
         </span>
         
         <span class="tag">
-            <a href="/tags/%E6%A0%88/" data-tag-name="栈" data-tag-color-role="text">栈</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/%E9%9D%9E%E6%A0%88%E4%B8%8A%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/" data-tag-name="非栈上格式化字符串" data-tag-color-role="text">非栈上格式化字符串</a>
+            <a href="/tags/%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/" data-tag-name="格式化字符串" data-tag-color-role="text">格式化字符串</a>
         </span>
         
     </div>
@@ -447,19 +440,11 @@
         
         
         <span class="tag">
-            <a href="/tags/%E5%9F%BA%E7%A1%80%E9%A2%98/" data-tag-name="基础题" data-tag-color-role="text">基础题</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/ret2libc/" data-tag-name="ret2libc" data-tag-color-role="text">ret2libc</a>
-        </span>
-        
-        <span class="tag">
             <a href="/tags/Pwn/" data-tag-name="Pwn" data-tag-color-role="text">Pwn</a>
         </span>
         
         <span class="tag">
-            <a href="/tags/%E6%A0%88/" data-tag-name="栈" data-tag-color-role="text">栈</a>
+            <a href="/tags/ret2libc/" data-tag-name="ret2libc" data-tag-color-role="text">ret2libc</a>
         </span>
         
     </div>
@@ -507,10 +492,6 @@
         
         <span class="tag">
             <a href="/tags/Hexo/" data-tag-name="Hexo" data-tag-color-role="text">Hexo</a>
-        </span>
-        
-        <span class="tag">
-            <a href="/tags/GitHub-Pages/" data-tag-name="GitHub Pages" data-tag-color-role="text">GitHub Pages</a>
         </span>
         
     </div>
@@ -605,13 +586,6 @@
             </li>
             
             <li class="side-card-list-item">
-                <a href="/categories/CTF/Pwn/">
-                    <span>Pwn</span>
-                    <span>3</span>
-                </a>
-            </li>
-            
-            <li class="side-card-list-item">
                 <a href="/categories/%E5%BB%BA%E7%AB%99/">
                     <span>建站</span>
                     <span>1</span>
@@ -631,15 +605,6 @@
         <div class="side-card-tag-cloud">
             
             <a
-                href="/tags/%E6%A0%88/"
-                style="font-size: 1.22em"
-                data-tag-name="栈"
-                data-tag-color-role="text"
-            >
-                栈
-            </a>
-            
-            <a
                 href="/tags/Pwn/"
                 style="font-size: 1.22em"
                 data-tag-name="Pwn"
@@ -649,30 +614,12 @@
             </a>
             
             <a
-                href="/tags/%E9%9D%9E%E6%A0%88%E4%B8%8A%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/"
+                href="/tags/%E6%A0%BC%E5%BC%8F%E5%8C%96%E5%AD%97%E7%AC%A6%E4%B8%B2/"
                 style="font-size: 1.06em"
-                data-tag-name="非栈上格式化字符串"
+                data-tag-name="格式化字符串"
                 data-tag-color-role="text"
             >
-                非栈上格式化字符串
-            </a>
-            
-            <a
-                href="/tags/%E5%9F%BA%E7%A1%80%E9%A2%98/"
-                style="font-size: 1.06em"
-                data-tag-name="基础题"
-                data-tag-color-role="text"
-            >
-                基础题
-            </a>
-            
-            <a
-                href="/tags/GitHub-Pages/"
-                style="font-size: 1.06em"
-                data-tag-name="GitHub Pages"
-                data-tag-color-role="text"
-            >
-                GitHub Pages
+                格式化字符串
             </a>
             
             <a
@@ -685,15 +632,6 @@
             </a>
             
             <a
-                href="/tags/orw/"
-                style="font-size: 1.06em"
-                data-tag-name="orw"
-                data-tag-color-role="text"
-            >
-                orw
-            </a>
-            
-            <a
                 href="/tags/ret2libc/"
                 style="font-size: 1.06em"
                 data-tag-name="ret2libc"
@@ -703,21 +641,12 @@
             </a>
             
             <a
-                href="/tags/shellcode/"
+                href="/tags/SROP/"
                 style="font-size: 1.06em"
-                data-tag-name="shellcode"
+                data-tag-name="SROP"
                 data-tag-color-role="text"
             >
-                shellcode
-            </a>
-            
-            <a
-                href="/tags/srop/"
-                style="font-size: 1.06em"
-                data-tag-name="srop"
-                data-tag-color-role="text"
-            >
-                srop
+                SROP
             </a>
             
         </div>
@@ -788,9 +717,9 @@
                 <div
                     class="item-count"
                     id="home-last-push-date"
-                    data-last-push-date="2026-10-17T14:19:10.768Z"
+                    data-last-push-date="2026-12-30T10:43:52.045Z"
                 >
-                    2026-10-17 22:19
+                    2026-12-30 18:43
                 </div>
             </div>
         </div>
@@ -830,10 +759,11 @@
 </div>
 
             <footer id="footer">
+    <canvas class="pixel-shore" width="640" height="60" aria-hidden="true"></canvas>
     <div id="footer-wrap">
         <div>
             &copy;
-            2026 - 2026 QiuXt5 Blog
+            2026 - 2027 QiuXt5 Blog
             <span id="footer-icon">
                 <i class="fa-solid fa-font-awesome fa-fw"></i>
             </span>
@@ -881,9 +811,10 @@
     </div>
 </div>
 
-    <script defer src="/js/particlex-main.js?v=2"></script>
+    <script defer src="/js/particlex-main.js?v=7"></script>
+    <script defer src="/js/qiuxt5-shore.js?v=4"></script>
     
-    <script defer src="/js/qiuxt5-home-world.js?v=1"></script>
+    <script defer src="/js/qiuxt5-home-world.js?v=28"></script>
     
     <script defer src="/js/rightside.js?v=20261228-reveal"></script>
     

@@ -35,7 +35,13 @@
 
 
 
-<link rel="stylesheet" href="/css/main.css?v=20261228-sync" />
+<link rel="stylesheet" href="/css/main.css?v=20261231-menu" />
+<link rel="stylesheet" href="/css/qiuxt5-pixel.css?v=7" />
+
+<link rel="stylesheet" href="/css/qiuxt5-postcards.css?v=1" />
+
+
+
 
 
 <meta name="generator" content="Hexo 8.1.2"></head>
@@ -81,7 +87,7 @@
                 <div id="loading-circle">
                     <h2>LOADING</h2>
                     <p>如果加载较慢，请稍后刷新页面。</p>
-                    <img src="/images/loading.gif" />
+                    <img src="/images/orbit-logo.png" alt="" />
                 </div>
             </div>
         </transition>
@@ -91,39 +97,39 @@
             <span>QiuXt5 Blog</span>
         </a>
         
-        <a href="/">
+        <a href="/" >
             <i class="fa-solid fa-house fa-fw"></i>
-            <span>&ensp;首页</span>
+            <span>首页</span>
         </a>
         
-        <a href="/about">
+        <a href="/about" aria-current="page">
             <i class="fa-solid fa-id-card fa-fw"></i>
-            <span>&ensp;碎碎念</span>
+            <span>碎碎念</span>
         </a>
         
-        <a href="/categories">
+        <a href="/categories" >
             <i class="fa-solid fa-box-archive fa-fw"></i>
-            <span>&ensp;归档</span>
+            <span>归档</span>
         </a>
         
-        <a href="/comment">
+        <a href="/comment" >
             <i class="fa-solid fa-comment fa-fw"></i>
-            <span>&ensp;留言板</span>
+            <span>留言板</span>
         </a>
         
-        <a href="/tags">
+        <a href="/tags" >
             <i class="fa-solid fa-tags fa-fw"></i>
-            <span>&ensp;标签</span>
+            <span>标签</span>
         </a>
         
-        <a href="/links">
+        <a href="/links" >
             <i class="fa-solid fa-link fa-fw"></i>
-            <span>&ensp;友情链接</span>
+            <span>友情链接</span>
         </a>
         
-        <a href="/game/">
+        <a href="/game/" >
             <i class="fa-solid fa-face-laugh-squint fa-fw"></i>
-            <span>&ensp;game！</span>
+            <span>game！</span>
         </a>
         
         <button
@@ -144,10 +150,10 @@
         </button>
     </nav>
     <nav id="mobile-menu">
-        <div class="title" @click="showMenuItems = !showMenuItems">
+        <button class="title" type="button" :aria-expanded="showMenuItems" @click="showMenuItems = !showMenuItems">
             <i class="fa-solid fa-bars fa-fw"></i>
             <span>&emsp;QiuXt5 Blog</span>
-        </div>
+        </button>
         <button
             id="theme-toggle-mobile"
             class="theme-toggle theme-toggle-mobile"
@@ -167,7 +173,7 @@
         <transition name="slide">
             <div class="items" v-show="showMenuItems">
                 
-                <a href="/">
+                <a href="/" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-house fa-fw"></i>
@@ -176,7 +182,7 @@
                     </div>
                 </a>
                 
-                <a href="/about">
+                <a href="/about" aria-current="page">
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-id-card fa-fw"></i>
@@ -185,7 +191,7 @@
                     </div>
                 </a>
                 
-                <a href="/categories">
+                <a href="/categories" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-box-archive fa-fw"></i>
@@ -194,7 +200,7 @@
                     </div>
                 </a>
                 
-                <a href="/comment">
+                <a href="/comment" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-comment fa-fw"></i>
@@ -203,7 +209,7 @@
                     </div>
                 </a>
                 
-                <a href="/tags">
+                <a href="/tags" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-tags fa-fw"></i>
@@ -212,7 +218,7 @@
                     </div>
                 </a>
                 
-                <a href="/links">
+                <a href="/links" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-link fa-fw"></i>
@@ -221,7 +227,7 @@
                     </div>
                 </a>
                 
-                <a href="/game/">
+                <a href="/game/" >
                     <div class="item">
                         <div style="min-width: 20px; max-width: 50px; width: 10%">
                             <i class="fa-solid fa-face-laugh-squint fa-fw"></i>
@@ -306,10 +312,11 @@
 </div>
 
             <footer id="footer">
+    <canvas class="pixel-shore" width="640" height="60" aria-hidden="true"></canvas>
     <div id="footer-wrap">
         <div>
             &copy;
-            2026 - 2026 QiuXt5 Blog
+            2026 - 2027 QiuXt5 Blog
             <span id="footer-icon">
                 <i class="fa-solid fa-font-awesome fa-fw"></i>
             </span>
@@ -353,7 +360,8 @@
     </div>
 </div>
 
-    <script defer src="/js/particlex-main.js?v=2"></script>
+    <script defer src="/js/particlex-main.js?v=7"></script>
+    <script defer src="/js/qiuxt5-shore.js?v=4"></script>
     
     <script defer src="/js/rightside.js?v=20261228-reveal"></script>
     
